@@ -78,7 +78,7 @@ body:has(.book.on) #hint{opacity:0}
 .z{fill:transparent;cursor:pointer;pointer-events:all}
 a:focus{outline:none}
 canvas.dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-/* the VFX book: a violet glow and wisps rising from it, so its poof is not missed */
+/* the VFX book: violet dust floating above it, so its poof is not missed */
 #aura{position:absolute;left:calc(820/2400*100%);top:calc(20/1600*100%);width:calc(260/2400*100%);height:calc(440/1600*100%);pointer-events:none;mix-blend-mode:screen;transition:opacity .4s}
 #aura.off{opacity:0}
 @media (orientation:portrait) and (max-width:700px){.wrap{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}.wrap::-webkit-scrollbar{display:none}
@@ -456,29 +456,22 @@ function openBook(){tip.classList.remove("show");spread=0;hov=null;dirty=true;$(
 addEventListener("keydown",e=>{if(!$("book").classList.contains("on"))return;if(e.key==="ArrowRight")goSpread(spread+1);if(e.key==="ArrowLeft")goSpread(spread-1)});
 addEventListener("keydown",e=>{if(e.key==="Escape")$("book").classList.remove("on")});
 
-// VFX book: violet halo around it (the book itself stays clean) and wisps curling up from its top
-{const c=$("aura"),x=c.getContext("2d"),OX=820,OY=20,AW=260,AH=440,calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
- const book=new Path2D(ZONES.vfx.d);let S=1,wisps=[],lt=0,em=0;
- const fit=()=>{const d=Math.min(2,devicePixelRatio||1);S=c.clientWidth/AW;c.width=Math.max(1,Math.round(c.clientWidth*d));c.height=Math.max(1,Math.round(c.clientHeight*d));S*=d};
+// VFX book: a few violet dust motes float above it, so its poof is not missed (always animated)
+{const c=$("aura"),x=c.getContext("2d"),OX=820,OY=20,AW=260;let S=1,lt=0;
+ const fit=()=>{const d=Math.min(2,devicePixelRatio||1);c.width=Math.max(1,Math.round(c.clientWidth*d));c.height=Math.max(1,Math.round(c.clientHeight*d));S=c.width/AW};
  new ResizeObserver(fit).observe(c);
- const puff=document.createElement("canvas");puff.width=puff.height=64;{const g=puff.getContext("2d"),r=g.createRadialGradient(32,32,0,32,32,32);
-  r.addColorStop(0,"rgba(255,255,255,.9)");r.addColorStop(.4,"rgba(255,255,255,.35)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,64,64)}
- const COL=[[176,92,255],[214,120,255],[140,110,255]],tc={};
- const tint=i=>tc[i]||(tc[i]=(()=>{const o=document.createElement("canvas");o.width=o.height=64;const g=o.getContext("2d");g.drawImage(puff,0,0);g.globalCompositeOperation="source-in";g.fillStyle=`rgb(${COL[i]})`;g.fillRect(0,0,64,64);return o})());
- function spawn(){wisps.push({x:915+Math.random()*60,y:245,vx:(Math.random()-.5)*.25,age:0,life:150+Math.random()*90,ph:Math.random()*6.28,amp:6+Math.random()*10,r:5+Math.random()*4,c:Math.floor(Math.random()*3)})}
- function loop(t){requestAnimationFrame(loop);const on=!$("book").classList.contains("on")&&!document.hidden;if(!on||!c.width)return;
+ const dot=document.createElement("canvas");dot.width=dot.height=64;{const g=dot.getContext("2d"),r=g.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,"rgba(255,255,255,1)");r.addColorStop(.18,"rgba(255,255,255,.75)");r.addColorStop(.45,"rgba(255,255,255,.14)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,64,64)}
+ const COL=[[205,140,255],[235,185,255],[175,130,255]],tc=COL.map(col=>{const o=document.createElement("canvas");o.width=o.height=64;const g=o.getContext("2d");g.drawImage(dot,0,0);g.globalCompositeOperation="source-in";g.fillStyle=`rgb(${col})`;g.fillRect(0,0,64,64);return o});
+ const mote=any=>{const life=220+Math.random()*200;return{x:905+Math.random()*85,y:175+Math.random()*50,age:any?Math.random()*life:0,life,vy:.12+Math.random()*.18,ph:Math.random()*6.28,sw:.012+Math.random()*.02,amp:3+Math.random()*7,r:2.2+Math.random()**2*3,tw:1.5+Math.random()*3,c:Math.floor(Math.random()*3)}};
+ let M=Array.from({length:14},()=>mote(true));
+ function loop(t){requestAnimationFrame(loop);if($("book").classList.contains("on")||document.hidden||!c.width)return;
   const dt=Math.min(50,t-(lt||t))/16.7;lt=t;c.classList.toggle("off",cur==="vfx");
-  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(S,0,0,S,-OX*S,-OY*S);
-  // halo, breathing slowly, cut out where the book is
-  const k=calm?.8:.7+.3*Math.sin(t*.0018),g=x.createRadialGradient(948,318,20,948,318,105);
-  g.addColorStop(0,`rgba(170,90,255,${.85*k})`);g.addColorStop(.45,`rgba(150,80,255,${.32*k})`);g.addColorStop(1,"rgba(120,60,255,0)");
-  x.fillStyle=g;x.fillRect(OX,OY,AW,AH);x.globalCompositeOperation="destination-out";x.fill(book);x.globalCompositeOperation="lighter";
-  if(!calm){em+=dt;while(em>4.5){em-=4.5;spawn()}
-   for(const w of wisps){w.age+=dt;const a=w.age/w.life;w.y-=(.55+a*.4)*dt;w.x+=w.vx*dt;
-    const sx=w.x+Math.sin(w.age*.045+w.ph)*w.amp*a,r=w.r*(1+a*2.2),al=Math.sin(Math.PI*Math.min(1,a))*.42;
-    x.globalAlpha=al;x.drawImage(tint(w.c),sx-r*2,w.y-r*2,r*4,r*4)}
-   wisps=wisps.filter(w=>w.age<w.life);x.globalAlpha=1}
-  x.globalCompositeOperation="source-over"}
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(S,0,0,S,-OX*S,-OY*S);x.globalCompositeOperation="lighter";
+  for(let i=0;i<M.length;i++){const m=M[i];m.age+=dt;if(m.age>m.life){M[i]=mote(false);continue}
+   const a=m.age/m.life,y=m.y-m.age*m.vy,px=m.x+Math.sin(m.age*m.sw+m.ph)*m.amp,tw=.55+.45*Math.sin(t*.001*m.tw+m.ph);
+   x.globalAlpha=Math.min(1,Math.sin(Math.PI*a)*1.6)*.6*tw;const r=m.r;x.drawImage(tc[m.c],px-r*2,y-r*2,r*4,r*4)}
+  x.globalAlpha=1;x.globalCompositeOperation="source-over"}
  requestAnimationFrame(loop)}
 
 // floating dust: slow drift, the cursor gently stirs it into small swirls
