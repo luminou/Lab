@@ -65,6 +65,8 @@ svg.lay{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #lines .ol.on{opacity:.9}
 /* the outlines breathe softly, without pause, so visitors know what to hover */
 #lines:not(.hov) .ol:not(.on){animation:olp 2.6s ease-in-out infinite}
+/* on a touch screen the other outlines keep breathing while one object is selected, so the visitor knows they can still be tapped */
+@media (hover:none){#lines .ol:not(.on){animation:olp 2.6s ease-in-out infinite}}
 /* the objects themselves light up softly, then rest a moment unlit */
 .olf{fill:#ffe9c8;opacity:0;mix-blend-mode:screen;pointer-events:none}
 @keyframes olf{0%,62%,100%{opacity:0}31%{opacity:.17}}
@@ -434,13 +436,13 @@ function placeTabs(){const bk=document.querySelector(".bk"),s=bk.clientWidth/210
 }}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c])}
 addEventListener("resize",()=>{if($("book").classList.contains("on")){placeTabs();dirty=true}});
-function goSpread(n,side){if(n<0||n>=NSP||n===spread)return;cvg.classList.add("fade");side=side||(n>spread?"L":"R");
+function goSpread(n,side){if(n<0||n>=NSP||n===spread)return;cvg.classList.add("fade");side=side||"L";
  setTimeout(()=>{spread=n;hov=null;dirty=true;placeTabs();cvg.classList.remove("fade");showPage(side,true)},200)}
 function showPage(side,smooth){const b=$("book");if(!b.classList.contains("port"))return;const sn=$(side==="R"?"snR":"snL");b.scrollTo({left:sn.offsetLeft-VW()/2,behavior:smooth?"smooth":"auto"})}
 $("book").addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){goSpread(+g.dataset.go,"L");return}if(e.target.id==="book"||e.target.id==="bclose")$("book").classList.remove("on")});
 function fitBook(){const bk=document.querySelector(".bk"),B=$("book"),port=PORT.matches,small=VW()<1000||VH()<700;bk.style.width="";bk.style.left=bk.style.top="";B.classList.toggle("port",port);
- if(port){const w=Math.min(VW()*.98*2100/780,(VH()-90)*1.5/.64),h=w/1.5;  // one page and its tabs (780 of the 2100 px of the photo) fill the screen
-  bk.style.width=w+"px";bk.style.position="relative";bk.style.left="0";bk.style.top=((VH()-60)/2-.607*h)+"px";$("snL").style.left=671/2100*w+"px";$("snR").style.left=1458/2100*w+"px";return}
+ if(port){const w=Math.min(VW()*2100/900,(VH()-90)*1.5/.64),h=w/1.5;  // 900 of the 2100 px of the photo fill the screen: one page, its tabs and the gutter
+  bk.style.width=w+"px";bk.style.position="relative";bk.style.left="0";bk.style.top=((VH()-60)/2-.607*h)+"px";$("snL").style.left=710/2100*w+"px";$("snR").style.left=1430/2100*w+"px";return}
  B.scrollLeft=0;
  if(small){const vw=VW(),vh=VH()-(VW()>VH()?44:70),w=Math.min(vw*.98/.68,vh/.66*1.5);  // the pages fill 68% x 66% of the photo
   bk.style.width=w+"px";bk.style.position="relative";bk.style.left=(.5-.512)*w+"px";bk.style.top=(.5-.607)*w/1.5+"px"}}
