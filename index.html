@@ -456,21 +456,21 @@ function openBook(){tip.classList.remove("show");spread=0;hov=null;dirty=true;$(
 addEventListener("keydown",e=>{if(!$("book").classList.contains("on"))return;if(e.key==="ArrowRight")goSpread(spread+1);if(e.key==="ArrowLeft")goSpread(spread-1)});
 addEventListener("keydown",e=>{if(e.key==="Escape")$("book").classList.remove("on")});
 
-// VFX book: a few violet dust motes float above it, so its poof is not missed (always animated)
+// VFX book: violet dust motes float up from it, so its poof is not missed (always animated)
 {const c=$("aura"),x=c.getContext("2d"),OX=820,OY=20,AW=260;let S=1,lt=0;
  const fit=()=>{const d=Math.min(2,devicePixelRatio||1);c.width=Math.max(1,Math.round(c.clientWidth*d));c.height=Math.max(1,Math.round(c.clientHeight*d));S=c.width/AW};
  new ResizeObserver(fit).observe(c);
  const dot=document.createElement("canvas");dot.width=dot.height=64;{const g=dot.getContext("2d"),r=g.createRadialGradient(32,32,0,32,32,32);
   r.addColorStop(0,"rgba(255,255,255,1)");r.addColorStop(.18,"rgba(255,255,255,.75)");r.addColorStop(.45,"rgba(255,255,255,.14)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,64,64)}
  const COL=[[205,140,255],[235,185,255],[175,130,255]],tc=COL.map(col=>{const o=document.createElement("canvas");o.width=o.height=64;const g=o.getContext("2d");g.drawImage(dot,0,0);g.globalCompositeOperation="source-in";g.fillStyle=`rgb(${col})`;g.fillRect(0,0,64,64);return o});
- const mote=any=>{const life=220+Math.random()*200;return{x:905+Math.random()*85,y:175+Math.random()*50,age:any?Math.random()*life:0,life,vy:.12+Math.random()*.18,ph:Math.random()*6.28,sw:.012+Math.random()*.02,amp:3+Math.random()*7,r:2.2+Math.random()**2*3,tw:1.5+Math.random()*3,c:Math.floor(Math.random()*3)}};
- let M=Array.from({length:14},()=>mote(true));
+ const mote=any=>{const life=220+Math.random()*200;return{x:900+Math.random()*95,y:250+Math.random()*150,age:any?Math.random()*life:0,life,vy:.18+Math.random()*.25,ph:Math.random()*6.28,sw:.012+Math.random()*.02,amp:3+Math.random()*7,r:3.5+Math.random()**2*6,tw:1.5+Math.random()*3,c:Math.floor(Math.random()*3)}};
+ let M=Array.from({length:40},()=>mote(true));
  function loop(t){requestAnimationFrame(loop);if($("book").classList.contains("on")||document.hidden||!c.width)return;
   const dt=Math.min(50,t-(lt||t))/16.7;lt=t;c.classList.toggle("off",cur==="vfx");
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(S,0,0,S,-OX*S,-OY*S);x.globalCompositeOperation="lighter";
   for(let i=0;i<M.length;i++){const m=M[i];m.age+=dt;if(m.age>m.life){M[i]=mote(false);continue}
    const a=m.age/m.life,y=m.y-m.age*m.vy,px=m.x+Math.sin(m.age*m.sw+m.ph)*m.amp,tw=.55+.45*Math.sin(t*.001*m.tw+m.ph);
-   x.globalAlpha=Math.min(1,Math.sin(Math.PI*a)*1.6)*.6*tw;const r=m.r;x.drawImage(tc[m.c],px-r*2,y-r*2,r*4,r*4)}
+   x.globalAlpha=Math.min(1,Math.sin(Math.PI*a)*1.6)*tw;const r=m.r;x.drawImage(tc[m.c],px-r*2,y-r*2,r*4,r*4)}
   x.globalAlpha=1;x.globalCompositeOperation="source-over"}
  requestAnimationFrame(loop)}
 
