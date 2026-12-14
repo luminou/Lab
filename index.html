@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clémentine Garoche's Lab</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="An interactive portfolio by Clémentine Garoche: a witch's workshop rendered in Unreal Engine 5.8. Hover the objects to explore my 3D, tech art and game projects.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://luminou.github.io/Lab/">
+<meta property="og:title" content="Clémentine Garoche's Lab">
+<meta property="og:description" content="An interactive portfolio: a witch's workshop rendered in Unreal Engine 5.8. Hover the objects to explore my projects.">
+<meta property="og:image" content="https://luminou.github.io/Lab/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://luminou.github.io/Lab/og.jpg">
 <meta name="claude:search" content="Interactive portfolio page: a hand-crafted 3D witch's workshop rendered in Unreal, where each object on the workbench leads to a project. Hovering an object animates it inside a glowing outline, floating dust swirls around the cursor, and the grimoire opens an index of all projects.">
 <style>
 @font-face{font-family:Montserrat;font-weight:400;src:url(montserrat-latin-400-normal.woff2) format("woff2")}
@@ -56,6 +67,7 @@ svg.lay{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .olf{fill:#ffe9c8;opacity:0;mix-blend-mode:screen;pointer-events:none}
 @keyframes olf{0%,62%,100%{opacity:0}31%{opacity:.17}}
 body:has(.book.on) #lines .ol,body:has(.book.on) #lines .olf{animation:none}
+@media (prefers-reduced-motion:reduce){#lines:not(.hov) .ol:not(.on){opacity:.55}}
 @keyframes olp{0%,100%{opacity:.18}50%{opacity:.8}}
 
 .z{fill:transparent;cursor:pointer;pointer-events:all}
@@ -350,8 +362,8 @@ const cvg=$("gl"),gl=cvg.getContext("webgl2",{premultipliedAlpha:true,alpha:true
 const NU=48,NV=16,MESH={};let prog,uTex;
 if(gl){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};prog=gl.createProgram();
  gl.attachShader(prog,sh(gl.VERTEX_SHADER,"attribute vec2 p;attribute vec2 t;varying vec2 v;void main(){v=t;gl_Position=vec4(p.x/1050.0-1.0,1.0-p.y/700.0,0.0,1.0);}"));
- gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,"precision mediump float;varying vec2 v;uniform sampler2D s;void main(){gl_FragColor=texture2D(s,v);}"));
- gl.linkProgram(prog);gl.useProgram(prog);uTex=gl.getUniformLocation(prog,"s");gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+ gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,"precision mediump float;varying vec2 v;uniform sampler2D s;void main(){gl_FragColor=texture2D(s,v,-0.9);}"));
+ gl.linkProgram(prog);gl.useProgram(prog);var ANI=gl.getExtension("EXT_texture_filter_anisotropic");uTex=gl.getUniformLocation(prog,"s");gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
  for(const side of ["L","R"]){const g=PG[side],pos=[],tex=[],idx=[];
   for(let j=0;j<=NV;j++)for(let i=0;i<=NU;i++){const u=i/NU,v=j/NV;pos.push(...PM(g,u,v));tex.push(side==="L"?u:1-u,v)}
   for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=j*(NU+1)+i;idx.push(a,a+1,a+NU+1,a+1,a+NU+2,a+NU+1)}
@@ -363,7 +375,7 @@ function glDraw(){if(!gl)return;const r=cvg.getBoundingClientRect(),d=Math.min(2
  if(cvg.width!==w||cvg.height!==h){cvg.width=w;cvg.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
  const ap=gl.getAttribLocation(prog,"p"),at=gl.getAttribLocation(prog,"t");
  for(const side of ["L","R"]){const m=MESH[side];gl.bindTexture(gl.TEXTURE_2D,m.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,PC[side]);
-  if(gl instanceof WebGL2RenderingContext){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}
+  if(gl instanceof WebGL2RenderingContext){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);if(ANI)gl.texParameterf(gl.TEXTURE_2D,ANI.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(ANI.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))}
   gl.bindBuffer(gl.ARRAY_BUFFER,m.p);gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
   gl.bindBuffer(gl.ARRAY_BUFFER,m.t);gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);gl.uniform1i(uTex,0);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0)}}
@@ -396,7 +408,7 @@ function placeTabs(){const bk=document.querySelector(".bk"),s=bk.clientWidth/210
   const g=left?EDGE_L:EDGE_R,ex=g[0][0]+(g[1][0]-g[0][0])*f,ey=g[0][1]+(g[1][1]-g[0][1])*f,L=Math.hypot(g[1][0]-g[0][0],g[1][1]-g[0][1]);
   const ang=Math.atan2(g[1][0]-g[0][0],g[1][1]-g[0][1])*-180/Math.PI,w=84*s,h=L*len*s;
   const cur=(i===0&&spread===0)||(i>0&&Math.floor(START[TABS[i][0]]/2)===spread);b.classList.toggle("cur",cur);b.classList.toggle("l",left);
-  b.style.height=h+"px";b.style.fontSize=Math.max(10.5,18.5*s)+"px";b.style.top=ey*s+"px";
+  b.style.height=h+"px";b.style.fontSize=Math.max(5,18.5*s)+"px";b.style.top=ey*s+"px";
   const cw=cur?w*1.12:w;b.style.width=cw+"px";const tuck=22*s;b.style.left=(left?ex*s-cw+tuck:ex*s-tuck)+"px";b.style.paddingLeft=left?"0":tuck+"px";b.style.paddingRight=left?tuck+"px":"0";b.style.transformOrigin=left?"100% 0":"0 0";b.style.transform=`rotate(${ang}deg)`;
 }}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c])}
@@ -411,11 +423,11 @@ addEventListener("keydown",e=>{if(e.key==="Escape")$("book").classList.remove("o
 
 // floating dust: slow drift, the cursor gently stirs it into small swirls
 const cv=$("dust"),cx=cv.getContext("2d"),still=matchMedia("(prefers-reduced-motion:reduce)").matches;
-let W=0,H=0,DPR=1,parts=[],vort=[],mx=-1e4,my=-1e4,lt=0;
+let DS=1,W=0,H=0,DPR=1,parts=[],vort=[],mx=-1e4,my=-1e4,lt=0;
 const spr=document.createElement("canvas");spr.width=spr.height=64;{const g=spr.getContext("2d"),r=g.createRadialGradient(32,32,0,32,32,32);
  r.addColorStop(0,"rgba(255,255,255,1)");r.addColorStop(.18,"rgba(255,255,255,.75)");r.addColorStop(.45,"rgba(255,255,255,.14)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,64,64)}
 const GOLD=[255,214,150],SILV=[222,228,240];
-function size(){const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;
+function size(){const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;DS=Math.max(.45,Math.min(1,W/1500));cv.width=W*DPR;cv.height=H*DPR;
  const n=Math.round(Math.min(110,W*H/11000));while(parts.length<n)parts.push(newP(true));parts.length=n}
 function newP(any){return{x:Math.random()*W,y:any?Math.random()*H:H+5,vx:0,vy:0,r:1.2+Math.random()**2*3.6,a:.2+Math.random()*.5,ph:Math.random()*6.28,s:.4+Math.random()*.8,
  tw:Math.random()<.25?3+Math.random()*3:1,cs:.15+Math.random()*.35,cp:Math.random()*6.28}}
@@ -438,10 +450,10 @@ function dust(t){requestAnimationFrame(dust);const dt=Math.min(50,t-(lt||t))/16.
   if(!still){p.x+=p.vx*dt+Math.sin(tt*9+p.ph)*.04;p.y+=p.vy*dt}
   if(p.y<-8||p.x<-8||p.x>W+8){Object.assign(p,newP(false));if(Math.random()<.5){p.y=Math.random()*H;p.x=Math.random()<.5?-6:W+6}}
   if(p.y>H+8)p.y=-6;
-  const tw=p.tw>1?Math.max(0,Math.sin(t*.0016*p.tw+p.ph))**3:.65+.35*Math.sin(t*.002*p.s+p.ph);
+  const tw=still?.7:p.tw>1?Math.max(0,Math.sin(t*.0016*p.tw+p.ph))**3:.65+.35*Math.sin(t*.002*p.s+p.ph);
   const k=.5+.5*Math.sin(t*.001*p.cs+p.cp),c=GOLD.map((g,i)=>Math.round(g+(SILV[i]-g)*k));
   cx.globalAlpha=Math.min(1,p.a*tw);cx.filter="none";
-  const s=p.r*2;cx.drawImage(tint(c),p.x-s,p.y-s,s*2,s*2)}
+  const s=p.r*2*DS;cx.drawImage(tint(c),p.x-s,p.y-s,s*2,s*2)}
  cx.globalAlpha=1;cx.globalCompositeOperation="source-over"}
 const TC={};function tint(c){const q=c.map(v=>v>>3<<3).join();if(TC[q])return TC[q];const o=document.createElement("canvas");o.width=o.height=64;const g=o.getContext("2d");
  g.drawImage(spr,0,0);g.globalCompositeOperation="source-in";g.fillStyle=`rgb(${q})`;g.fillRect(0,0,64,64);return TC[q]=o}
