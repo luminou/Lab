@@ -23,7 +23,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--cream);font-family:Montserrat,system-ui,sans-serif;overflow:hidden}
 .caps{text-transform:uppercase;letter-spacing:.18em}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -67,7 +67,7 @@ svg.lay{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .olf{fill:#ffe9c8;opacity:0;mix-blend-mode:screen;pointer-events:none}
 @keyframes olf{0%,62%,100%{opacity:0}31%{opacity:.17}}
 body:has(.book.on) #lines .ol,body:has(.book.on) #lines .olf{animation:none}
-@media (prefers-reduced-motion:reduce){#lines:not(.hov) .ol:not(.on){opacity:.55}}
+
 @keyframes olp{0%,100%{opacity:.18}50%{opacity:.8}}
 
 .z{fill:transparent;cursor:pointer;pointer-events:all}
@@ -103,9 +103,9 @@ canvas.dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cormorant+Garamond:wght@500;600&family=Libre+Baskerville&family=EB+Garamond&display=swap">
 <style>
-.book{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;background:#07040acc;opacity:0;pointer-events:none;transition:opacity .35s}
+.book{position:fixed;inset:0;z-index:20;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;background:#07040acc;opacity:0;pointer-events:none;transition:opacity .35s}
 .book.on{opacity:1;pointer-events:auto}
-.bk{position:relative;width:min(1500px,96vw,calc((100vh - 90px)*1.5));border-radius:10px;overflow:hidden;box-shadow:0 24px 60px #000c}
+.bk{position:relative;flex:none;width:min(1500px,96vw,calc((100vh - 90px)*1.5));border-radius:10px;overflow:hidden;box-shadow:0 24px 60px #000c}
 .bk>img{width:100%;display:block}
 #gl{position:absolute;inset:0;width:100%;height:100%;transition:opacity .2s;pointer-events:none}
 #gl.fade{opacity:0}
@@ -119,6 +119,7 @@ canvas.dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .tab:hover,.tab:focus-visible{filter:brightness(.95)}
 .tab.cur{filter:brightness(1.15) saturate(1.1);border-color:#f6d98a;box-shadow:0 0 12px #f2c96acc}
 .close{display:block;margin:14px auto 0;background:none;border:1px solid #f3e9df55;color:var(--cream);font:inherit;font-size:11px;padding:9px 18px;cursor:pointer}
+@media (max-width:999px),(max-height:699px){.close{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);margin:0;white-space:nowrap;background:#0c080ecc;z-index:3}}
 .close:hover{border-color:var(--orange);color:var(--orange)}
 </style>
 <div class="book" id="book" role="dialog" aria-label="Project grimoire"><div class="bk"><img src="book.webp" alt="">
@@ -210,7 +211,10 @@ function showTip(k){const t=tip.children;
  else if(pl==="below"||pl==="below-rest"){y=r.bottom;below=true}
  else if(pl!=="above"&&y<120){y=r.bottom;below=true}
  tip.classList.toggle("below",below);tip.classList.toggle("left",side==="left");tip.classList.toggle("right",side==="right");tip.classList.toggle("mid",pl==="center");if(pl==="center")y=r.top;
- tip.style.left=(side?x:Math.min(innerWidth-130,Math.max(130,x)))+"px";tip.style.top=y+"px";tip.classList.add("show")}
+ tip.style.left=(side?x:Math.min(innerWidth-130,Math.max(130,x)))+"px";tip.style.top=y+"px";tip.classList.add("show");
+ const vv=window.visualViewport;if(vv){const q=tip.getBoundingClientRect(),L=vv.offsetLeft+8,T=vv.offsetTop+8,R=vv.offsetLeft+vv.width-8,B=vv.offsetTop+vv.height-8;
+  const dx=q.left<L?L-q.left:q.right>R?R-q.right:0,dy=q.top<T?T-q.top:q.bottom>B?B-q.bottom:0;
+  if(dx||dy){tip.style.left=parseFloat(tip.style.left)+dx+"px";tip.style.top=parseFloat(tip.style.top)+dy+"px"}}}
 function cut(k){const o=OV[k];if(!o)return;o.want=false;o.playing=false;const full=o.m.w>=2400;if(!full)o.el.classList.add("cut");o.el.classList.remove("on");o.el.style.opacity="";
  if(full&&o.v){setTimeout(()=>{if(!o.playing&&!o.want){o.v.pause();o.v.currentTime=0}},260);return}
  if(o.v){o.v.pause();o.v.currentTime=0}else{o.i=0;o.xf=null;draw(o)}setOutl(o,0);requestAnimationFrame(()=>requestAnimationFrame(()=>o.el.classList.remove("cut")))}
@@ -249,7 +253,7 @@ function drawAmb(){const c=$("amb"),im=AIM;if(!im.complete||!im.naturalWidth)ret
 AIM.addEventListener("load",drawAmb);
 // the ivy stirs where the cursor passes, like a draught: its pixels are displaced by small damped waves
 {const VC=$("vine"),vg=VC.getContext("webgl",{premultipliedAlpha:true,alpha:true});
- if(vg&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
+ if(vg){
   const sh=(t,s)=>{const o=vg.createShader(t);vg.shaderSource(o,s);vg.compileShader(o);return o},pr=vg.createProgram();
   vg.attachShader(pr,sh(vg.VERTEX_SHADER,"attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}"));
   vg.attachShader(pr,sh(vg.FRAGMENT_SHADER,`precision highp float;varying vec2 uv;uniform sampler2D B,M,N,Q;uniform vec4 G[8];uniform float T;const vec4 R=vec4(690./2400.,110./1600.,1070./2400.,1010./1600.);
@@ -416,13 +420,17 @@ addEventListener("resize",()=>{if($("book").classList.contains("on")){placeTabs(
 function goSpread(n){if(n<0||n>=NSP||n===spread)return;cvg.classList.add("fade");
  setTimeout(()=>{spread=n;hov=null;dirty=true;placeTabs();cvg.classList.remove("fade")},200)}
 $("book").addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){goSpread(+g.dataset.go);return}if(e.target.id==="book"||e.target.id==="bclose")$("book").classList.remove("on")});
-function openBook(){tip.classList.remove("show");spread=0;hov=null;dirty=true;$("book").classList.add("on");placeTabs();
+function fitBook(){const bk=document.querySelector(".bk"),small=innerWidth<1000||innerHeight<700;bk.style.width="";bk.style.left=bk.style.top="";
+ if(small){const vw=innerWidth,vh=innerHeight-(innerWidth>innerHeight?44:70),w=Math.min(vw*.98/.68,vh/.66*1.5);  // the pages fill 68% x 66% of the photo
+  bk.style.width=w+"px";bk.style.position="relative";bk.style.left=(.5-.512)*w+"px";bk.style.top=(.5-.607)*w/1.5+"px"}}
+addEventListener("resize",()=>{if($("book").classList.contains("on")){fitBook();placeTabs();dirty=true}});
+function openBook(){tip.classList.remove("show");spread=0;hov=null;dirty=true;$("book").classList.add("on");fitBook();placeTabs();
  Promise.all([document.fonts.load(`40px ${SERIF}`),document.fonts.load(`italic 34px ${SERIF}`),document.fonts.load(`500 28px ${BODY}`),document.fonts.load(`30px ${DIG}`)]).catch(()=>{}).finally(()=>{dirty=true});if(!braf)braf=requestAnimationFrame(bloop)}
 addEventListener("keydown",e=>{if(!$("book").classList.contains("on"))return;if(e.key==="ArrowRight")goSpread(spread+1);if(e.key==="ArrowLeft")goSpread(spread-1)});
 addEventListener("keydown",e=>{if(e.key==="Escape")$("book").classList.remove("on")});
 
 // floating dust: slow drift, the cursor gently stirs it into small swirls
-const cv=$("dust"),cx=cv.getContext("2d"),still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const cv=$("dust"),cx=cv.getContext("2d"),still=false;
 let DS=1,W=0,H=0,DPR=1,parts=[],vort=[],mx=-1e4,my=-1e4,lt=0;
 const spr=document.createElement("canvas");spr.width=spr.height=64;{const g=spr.getContext("2d"),r=g.createRadialGradient(32,32,0,32,32,32);
  r.addColorStop(0,"rgba(255,255,255,1)");r.addColorStop(.18,"rgba(255,255,255,.75)");r.addColorStop(.45,"rgba(255,255,255,.14)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,64,64)}
