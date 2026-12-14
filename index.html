@@ -446,7 +446,7 @@ function showPage(side,smooth){const b=$("book");if(!b.classList.contains("port"
 $("book").addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){goSpread(+g.dataset.go,"L");return}if(e.target.id==="book"||e.target.id==="bclose")$("book").classList.remove("on")});
 function fitBook(){const bk=document.querySelector(".bk"),B=$("book"),port=PORT.matches,small=VW()<1000||VH()<700;bk.style.width="";bk.style.left=bk.style.top="";B.classList.toggle("port",port);
  if(port){const w=Math.min(VW()*2100/900,(VH()-90)*1.5/.64),h=w/1.5;  // 900 of the 2100 px of the photo fill the screen: one page, its tabs and the gutter
-  bk.style.width=w+"px";bk.style.position="relative";bk.style.left="0";bk.style.top=((VH()-60)/2-.607*h)+"px";$("snL").style.left=710/2100*w+"px";$("snR").style.left=1430/2100*w+"px";return}
+  bk.style.width=w+"px";bk.style.position="relative";bk.style.left="0";bk.style.top=((VH()-60)/2-.607*h)+"px";$("snL").style.left=860/2100*w+"px";$("snR").style.left=1430/2100*w+"px";return}
  B.scrollLeft=0;
  if(small){const vw=VW(),vh=VH()-(VW()>VH()?44:70),w=Math.min(vw*.98/.68,vh/.66*1.5);  // the pages fill 68% x 66% of the photo
   bk.style.width=w+"px";bk.style.position="relative";bk.style.left=(.5-.512)*w+"px";bk.style.top=(.5-.607)*w/1.5+"px"}}
