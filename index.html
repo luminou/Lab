@@ -78,6 +78,9 @@ body:has(.book.on) #hint{opacity:0}
 .z{fill:transparent;cursor:pointer;pointer-events:all}
 a:focus{outline:none}
 canvas.dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* the VFX book: a violet glow and wisps rising from it, so its poof is not missed */
+#aura{position:absolute;left:calc(820/2400*100%);top:calc(20/1600*100%);width:calc(260/2400*100%);height:calc(440/1600*100%);pointer-events:none;mix-blend-mode:screen;transition:opacity .4s}
+#aura.off{opacity:0}
 @media (orientation:portrait) and (max-width:700px){.wrap{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}.wrap::-webkit-scrollbar{display:none}
  .stage{left:0;transform:translateY(-50%);width:min(240vw,calc((100vh - 120px)*1.5))}}
 </style>
@@ -85,6 +88,7 @@ canvas.dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
   <img src="base.webp" srcset="base_1200.webp 1200w, base.webp 2400w" sizes="(orientation:portrait) and (max-width:700px) 240vw, min(100vw, 150vh)" alt="A witch's workshop: a wooden workbench covered with props, mushrooms and books on a tiled floor" id="base">
   <canvas id="vine" aria-hidden="true"></canvas>
   <svg class="lay" id="lines" viewBox="0 0 2400 1600"><defs><linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0" gradientTransform="rotate(18 .5 .5)"><stop offset="0" stop-color="#fff2dc" stop-opacity="0"/><stop offset=".5" stop-color="#fff2dc" stop-opacity=".5"/><stop offset="1" stop-color="#fff2dc" stop-opacity="0"/></linearGradient><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg>
+  <canvas id="aura" aria-hidden="true"></canvas>
   <canvas class="dust" id="dust"></canvas>
   <svg class="lay" id="hit" viewBox="0 0 2400 1600"></svg>
 </div></div>
@@ -451,6 +455,31 @@ function openBook(){tip.classList.remove("show");spread=0;hov=null;dirty=true;$(
  Promise.all([document.fonts.load(`40px ${SERIF}`),document.fonts.load(`italic 34px ${SERIF}`),document.fonts.load(`500 28px ${BODY}`),document.fonts.load(`30px ${DIG}`)]).catch(()=>{}).finally(()=>{dirty=true});if(!braf)braf=requestAnimationFrame(bloop)}
 addEventListener("keydown",e=>{if(!$("book").classList.contains("on"))return;if(e.key==="ArrowRight")goSpread(spread+1);if(e.key==="ArrowLeft")goSpread(spread-1)});
 addEventListener("keydown",e=>{if(e.key==="Escape")$("book").classList.remove("on")});
+
+// VFX book: violet halo around it (the book itself stays clean) and wisps curling up from its top
+{const c=$("aura"),x=c.getContext("2d"),OX=820,OY=20,AW=260,AH=440,calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+ const book=new Path2D(ZONES.vfx.d);let S=1,wisps=[],lt=0,em=0;
+ const fit=()=>{const d=Math.min(2,devicePixelRatio||1);S=c.clientWidth/AW;c.width=Math.max(1,Math.round(c.clientWidth*d));c.height=Math.max(1,Math.round(c.clientHeight*d));S*=d};
+ new ResizeObserver(fit).observe(c);
+ const puff=document.createElement("canvas");puff.width=puff.height=64;{const g=puff.getContext("2d"),r=g.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,"rgba(255,255,255,.9)");r.addColorStop(.4,"rgba(255,255,255,.35)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,64,64)}
+ const COL=[[176,92,255],[214,120,255],[140,110,255]],tc={};
+ const tint=i=>tc[i]||(tc[i]=(()=>{const o=document.createElement("canvas");o.width=o.height=64;const g=o.getContext("2d");g.drawImage(puff,0,0);g.globalCompositeOperation="source-in";g.fillStyle=`rgb(${COL[i]})`;g.fillRect(0,0,64,64);return o})());
+ function spawn(){wisps.push({x:915+Math.random()*60,y:245,vx:(Math.random()-.5)*.25,age:0,life:150+Math.random()*90,ph:Math.random()*6.28,amp:6+Math.random()*10,r:5+Math.random()*4,c:Math.floor(Math.random()*3)})}
+ function loop(t){requestAnimationFrame(loop);const on=!$("book").classList.contains("on")&&!document.hidden;if(!on||!c.width)return;
+  const dt=Math.min(50,t-(lt||t))/16.7;lt=t;c.classList.toggle("off",cur==="vfx");
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(S,0,0,S,-OX*S,-OY*S);
+  // halo, breathing slowly, cut out where the book is
+  const k=calm?.8:.7+.3*Math.sin(t*.0018),g=x.createRadialGradient(948,318,20,948,318,105);
+  g.addColorStop(0,`rgba(170,90,255,${.85*k})`);g.addColorStop(.45,`rgba(150,80,255,${.32*k})`);g.addColorStop(1,"rgba(120,60,255,0)");
+  x.fillStyle=g;x.fillRect(OX,OY,AW,AH);x.globalCompositeOperation="destination-out";x.fill(book);x.globalCompositeOperation="lighter";
+  if(!calm){em+=dt;while(em>4.5){em-=4.5;spawn()}
+   for(const w of wisps){w.age+=dt;const a=w.age/w.life;w.y-=(.55+a*.4)*dt;w.x+=w.vx*dt;
+    const sx=w.x+Math.sin(w.age*.045+w.ph)*w.amp*a,r=w.r*(1+a*2.2),al=Math.sin(Math.PI*Math.min(1,a))*.42;
+    x.globalAlpha=al;x.drawImage(tint(w.c),sx-r*2,w.y-r*2,r*4,r*4)}
+   wisps=wisps.filter(w=>w.age<w.life);x.globalAlpha=1}
+  x.globalCompositeOperation="source-over"}
+ requestAnimationFrame(loop)}
 
 // floating dust: slow drift, the cursor gently stirs it into small swirls
 const cv=$("dust"),cx=cv.getContext("2d"),still=false;
