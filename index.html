@@ -124,7 +124,10 @@ canvas.dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 body:has(.book.on) .foot{opacity:0}
 .olbox{max-width:100%;pointer-events:auto}
 @media (max-width:700px){.foot{padding:16px 0 10px}.olbox{width:100%;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.olbox::-webkit-scrollbar{display:none}
- .olist{max-width:none;width:var(--olw,max-content);margin:0 auto;justify-content:flex-start;padding:0 14px;font-size:9.5px;row-gap:7px}}
+ .olist{max-width:none;width:var(--olw,max-content);margin:0 auto;justify-content:flex-start;padding:0 14px;font-size:9.5px;row-gap:6px;letter-spacing:.1em}
+ .olist a{padding:2px 7px}.olist .gap{display:none}
+ /* a small dot between the words, except at the start of a line */
+ .olist a:not(.ls)::before{content:"";position:absolute;left:-1.5px;top:50%;width:3px;height:3px;border-radius:50%;background:var(--cream);opacity:.4;transform:translateY(-50%)}}
 </style>
 <div class="tip" id="tip"><img alt=""><b class="caps"></b><small></small></div>
 <div class="foot"><nav class="olbox" id="olbox" aria-label="Interactive objects"><div class="olist caps" id="olist"></div></nav></div>
@@ -291,10 +294,12 @@ function buildList(){const L=$("olist");
   a.addEventListener("click",e=>{e.stopPropagation();if(touch&&armed!==k){e.preventDefault();armed=k;enter(k);reveal(k);return}armed=null;if(k==="grimoire"){e.preventDefault();openBook()}});
   L.appendChild(a);LI[k]=a}
  fitList();addEventListener("resize",fitList)}
-function fitList(){const L=$("olist");L.style.removeProperty("--olw");if(innerWidth>700)return;
- const ws=[...L.children].map(e=>e.getBoundingClientRect().width),tot=ws.reduce((a,b)=>a+b,0);let w=Math.ceil(tot/2);
- for(let n=0;n<40;n++){let line=0,rows=1;for(const x of ws){if(line+x>w+.5){rows++;line=x}else line+=x}if(rows<=2)break;w+=8}
- L.style.setProperty("--olw",(w+29)+"px")}
+function fitList(){const L=$("olist"),A=[...L.querySelectorAll("a")];L.style.removeProperty("--olw");A.forEach(a=>a.classList.remove("ls"));if(innerWidth>700)return;
+ // on a phone: the words wrap onto three lines of about the same length, which scroll sideways together
+ const ws=A.map(e=>e.getBoundingClientRect().width),tot=ws.reduce((a,b)=>a+b,0);let w=Math.ceil(tot/3);
+ for(let n=0;n<60;n++){let line=0,rows=1;for(const x of ws){if(line+x>w+.5){rows++;line=x}else line+=x}if(rows<=3)break;w+=6}
+ L.style.setProperty("--olw",(w+29)+"px");
+ let top=null;for(const a of A){const t=a.offsetTop;if(t!==top)a.classList.add("ls");top=t}}
 // around the scene, its outermost pixels are stretched and softened so the edges melt into the screen
 const AIM=new Image();AIM.src="base_1200.webp";
 function drawAmb(){const c=$("amb"),im=AIM;if(!im.complete||!im.naturalWidth)return;
