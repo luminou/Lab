@@ -19,7 +19,7 @@
 <style>
 @font-face{font-family:Montserrat;font-weight:400;src:url(montserrat-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Montserrat;font-weight:500;src:url(montserrat-latin-500-normal.woff2) format("woff2")}
-:root{--bg:#0b0810;--cream:#f3e9df;--orange:#ee8a4a;--soft:#f2b98f;--panel:#1b110bf0}
+:root{--bg:#0b0810;--cream:#f3e9df;--orange:#ee8a4a;--soft:#f2b98f;--panel:#1b110bf0;--line:#ffe9c8;--sp:#c9a6ff}
 *{box-sizing:border-box}
 html{touch-action:manipulation}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--cream);font-family:Montserrat,system-ui,sans-serif;overflow:hidden}
@@ -63,6 +63,8 @@ svg.lay{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #vine{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ol{fill:none;stroke:#ffe9c8;stroke-width:2.4;stroke-linejoin:round;opacity:0;filter:url(#glow);transition:opacity .25s,stroke-width .25s}
 #lines .ol.on{opacity:.9}
+/* grimoire, resume and crystal are not projects: their outline has its own colour */
+.ol.sp{stroke:var(--sp)}
 /* the outlines breathe softly, without pause, so visitors know what to hover */
 #lines:not(.hov) .ol:not(.on){animation:olp 2.6s ease-in-out infinite}
 /* on a touch screen the other outlines keep breathing while one object is selected, so the visitor knows they can still be tapped */
@@ -103,14 +105,29 @@ canvas.dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .tip.mid{transform:translate(-50%,-50%);clip-path:none;padding-bottom:8px}
 .tip.show{opacity:1}
 .tip b{display:block;font-weight:500;font-size:11px;line-height:1.35;white-space:nowrap}
+.tip img{display:none;width:132px;height:132px;margin:0 auto}
+.tip.th{padding:6px 6px 15px}.tip.th.below,.tip.th.left,.tip.th.right,.tip.th.mid{padding-bottom:7px}
+.tip.th img{display:block}.tip.th b{display:none}.tip.th small{margin-top:6px}
+@media (max-width:640px),(max-height:560px){.tip img{width:96px;height:96px}}
 .tip small{display:block;font-size:10px;color:var(--soft);margin-top:3px}
 .tip small:empty{display:none}
 .tip.plain small{color:var(--cream)}
 .hint{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font-size:10.5px;opacity:.55;z-index:5;white-space:nowrap}
 @media (max-width:640px){.hint{font-size:9px;letter-spacing:.1em}}
+/* the list of interactive objects: a word lights up with its object, and the other way round */
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:7px;padding:22px 24px 12px;background:linear-gradient(#0b081000,#0b0810b8 55%);pointer-events:none}
+.foot .hint{position:static;transform:none}
+.olist{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:5px 0;max-width:1440px;font-size:10px;letter-spacing:.12em;pointer-events:auto}
+.olist a{flex:none;color:var(--cream);opacity:.5;text-decoration:none;padding:2px 10px;white-space:nowrap;transition:opacity .2s,color .2s,text-shadow .2s;position:relative}
+.olist a.sp{color:var(--sp);opacity:.7}
+.olist a.on,.olist a:focus-visible{opacity:1;color:var(--line);text-shadow:0 0 8px #ffe9c8aa;outline:none}
+.olist a.sp.on,.olist a.sp:focus-visible{color:#e2d0ff;text-shadow:0 0 8px #c9a6ffcc}
+.olist .gap{flex:none;width:26px}
+body:has(.book.on) .foot{opacity:0}
+@media (max-width:700px){.foot{padding:18px 0 10px}.olist{flex-wrap:nowrap;justify-content:flex-start;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:0 14px;font-size:9.5px}.olist::-webkit-scrollbar{display:none}}
 </style>
-<div class="tip" id="tip"><b class="caps"></b><small></small></div>
-<div class="hint caps" id="hint">Hover a glowing object to explore it</div>
+<div class="tip" id="tip"><img alt=""><b class="caps"></b><small></small></div>
+<div class="foot"><div class="hint caps" id="hint">Hover a glowing object to explore it</div><nav class="olist caps" id="olist" aria-label="Interactive objects"></nav></div>
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cormorant+Garamond:wght@500;600&family=Libre+Baskerville&family=EB+Garamond&display=swap">
 <style>
@@ -172,6 +189,11 @@ const X={grimoire:["Project index","All projects","LS_Hover_Grimoire",null],
  resume:["Resume","Open the resume","LS_Hover_Scroll","https://luminou.github.io/Resume/en.html"],
  contact:["Contact","c.garoche@gmail.com","LS_Hover_Crystal","mailto:c.garoche@gmail.com"]};
 const RET={LS_Hover_TeaPot:24};
+const SPECIAL=["grimoire","resume","contact"];  // not projects: violet outline and word
+// order of the word list: the three special objects, then the projects by grimoire category
+const ORDER=["grimoire","resume","contact",null,"tevarua","lighthouse","games2d","underwater","curiosity","market","pagoda","witch","foodtruck","mimic","kitchen","organic","archi","chara","illus","eye","shoreline","vfx","data"];
+const LABEL={grimoire:"Project index",resume:"Resume",contact:"Contact"};
+const LI={};
 const OSTART={LS_Hover_Book_VFX:8};  // one-shot videos that start a few frames in (the VFX book: fewer shakes, the poof comes sooner)
 const PLACE={underwater:{at:[1752,615],dir:"below"},vfx:{at:[948,566],dir:"center"},witch:"below-rest",market:"below-rest",games2d:"books",illus:"books"};  // where the tooltip sits, so it hides no animation  // the teapot goes straight back down from here, without reversing the pour
 const CATS={env:"Environments",game:"Games",tech:"Tech art & materials",art:"Characters & 2D"};
@@ -217,18 +239,19 @@ function startOv(k){const o=OV[k];if(!o)return;o.want=true;
 function stopOv(k){const o=OV[k];if(!o)return;o.want=false;if(o.m.type==="O")return;if(o.v){o.el.classList.remove("on");setTimeout(()=>{if(!o.want)o.v.pause()},250)}}
 
 const tip=$("tip");let cur=null,armed=null;
-function showTip(k){const t=tip.children;
- t[0].textContent=X[k]?X[k][0]:P[k][0];t[1].textContent=touch?"Tap again to open":action(k);
+function showTip(k){const t=tip.children,th=!!P[k];
+ tip.classList.toggle("th",th);if(th){const u=`thumbs/${k}.webp`;if(t[0].getAttribute("src")!==u)t[0].src=u;t[0].alt=P[k][0]}
+ t[1].textContent=X[k]?X[k][0]:P[k][0];t[2].textContent=touch?"Tap again to open":action(k);
  let r=OL[k].getBoundingClientRect();const o=OV[k];
  if(o&&o.m.outl){if(!o.bb){let a=[1e9,1e9,-1e9,-1e9];for(const d of o.m.outl){const v=d.match(/-?\d+/g)||[];for(let i=0;i<v.length;i+=2){a[0]=Math.min(a[0],+v[i]);a[1]=Math.min(a[1],+v[i+1]);a[2]=Math.max(a[2],+v[i]);a[3]=Math.max(a[3],+v[i+1])}}o.bb=a}
   const s=stage.getBoundingClientRect(),f=s.width/2400;r={left:s.left+o.bb[0]*f,top:s.top+o.bb[1]*f,width:(o.bb[2]-o.bb[0])*f,height:(o.bb[3]-o.bb[1])*f,right:s.left+o.bb[2]*f,bottom:s.top+o.bb[3]*f}}
  let pl=PLACE[k];if(pl==="below-rest"){r=OL[k].getBoundingClientRect()}
  if(pl&&typeof pl==="object"){const s=stage.getBoundingClientRect(),f=s.width/2400,px=s.left+pl.at[0]*f,py=s.top+pl.at[1]*f;r={left:px,right:px,width:0,height:0,top:py,bottom:py};pl=pl.dir}
- if(pl==="books"){const s=stage.getBoundingClientRect();pl=(s.top+211*s.width/2400-70>60)?"above":"below"}  // both shelf books always on the same side
+ if(pl==="books"){const s=stage.getBoundingClientRect();pl=(s.top+211*s.width/2400-(VW()<=640||VH()<=560?150:190)>60)?"above":"below"}  // both shelf books always on the same side
  let y=r.top,x=r.left+r.width/2,below=false,side=null;
  if(pl==="left"||pl==="right"){side=pl;y=r.top+r.height/2;x=pl==="left"?r.left-12:r.right+12}
  else if(pl==="below"||pl==="below-rest"){y=r.bottom;below=true}
- else if(pl!=="above"&&y<120){y=r.bottom;below=true}
+ else if(pl!=="above"&&y<(th?(VW()<=640||VH()<=560?175:212):120)){y=r.bottom;below=true}
  tip.classList.toggle("below",below);tip.classList.toggle("left",side==="left");tip.classList.toggle("right",side==="right");tip.classList.toggle("mid",pl==="center");if(pl==="center")y=r.top;
  tip.style.left=(side?x:Math.min(VW()-130,Math.max(130,x)))+"px";tip.style.top=y+"px";tip.classList.add("show");
  const vv=window.visualViewport;if(vv){const q=tip.getBoundingClientRect(),L=vv.offsetLeft+8,T=vv.offsetTop+8,R=vv.offsetLeft+vv.width-8,B=vv.offsetTop+vv.height-8;
@@ -237,13 +260,13 @@ function showTip(k){const t=tip.children;
 function cut(k){const o=OV[k];if(!o)return;o.want=false;o.playing=false;const full=o.m.w>=2400;if(!full)o.el.classList.add("cut");o.el.classList.remove("on");o.el.style.opacity="";
  if(full&&o.v){setTimeout(()=>{if(!o.playing&&!o.want){o.v.pause();o.v.currentTime=0}},260);return}
  if(o.v){o.v.pause();o.v.currentTime=0}else{o.i=0;o.xf=null;draw(o)}setOutl(o,0);requestAnimationFrame(()=>requestAnimationFrame(()=>o.el.classList.remove("cut")))}
-function enter(k){if(cur&&cur!==k)leave(cur);for(const q in OV)if(q!==k&&OV[q]&&(OV[q].i>0||OV[q].playing||OV[q].el.classList.contains("on")))cut(q);cur=k;$("lines").classList.add("hov");OL[k].classList.add("on");startOv(k);showTip(k)}
-function leave(k){OL[k].classList.remove("on");stopOv(k);if(cur===k){cur=null;$("lines").classList.remove("hov");tip.classList.remove("show")}}
+function enter(k){if(cur&&cur!==k)leave(cur);for(const q in OV)if(q!==k&&OV[q]&&(OV[q].i>0||OV[q].playing||OV[q].el.classList.contains("on")))cut(q);cur=k;$("lines").classList.add("hov");OL[k].classList.add("on");if(LI[k]){const w=LI[k],L=w.parentNode;w.classList.add("on");if(L.scrollWidth>L.clientWidth+1)L.scrollTo({left:w.offsetLeft+w.offsetWidth/2-L.clientWidth/2,behavior:"smooth"})}startOv(k);showTip(k)}
+function leave(k){OL[k].classList.remove("on");if(LI[k])LI[k].classList.remove("on");stopOv(k);if(cur===k){cur=null;$("lines").classList.remove("hov");tip.classList.remove("show")}}
 
 function build(){
  for(const [k,z] of Object.entries(ZONES)){if(!P[k]&&!X[k])continue;
   OV[k]=makeOv(k,P[k]?P[k][3]:X[k][2]);
-  const ol=document.createElementNS(NS,"path");ol.setAttribute("class","ol");ol.setAttribute("d",z.o);$("lines").appendChild(ol);OL[k]=ol;
+  const ol=document.createElementNS(NS,"path");ol.setAttribute("class",SPECIAL.includes(k)?"ol sp":"ol");ol.setAttribute("d",z.o);$("lines").appendChild(ol);OL[k]=ol;
   {  // hide the parts of the outline that an object in front covers (from the Cryptomatte maps, frame by frame when the object moves)
    const mk=document.createElementNS(NS,"mask");mk.id="m_"+k;mk.setAttribute("maskUnits","userSpaceOnUse");mk.setAttribute("x",0);mk.setAttribute("y",0);mk.setAttribute("width",2400);mk.setAttribute("height",1600);
    mk.innerHTML=`<rect width="2400" height="1600" fill="#fff"/><path d="${z.occ||""}" fill="#000"/>`;$("lines").querySelector("defs").appendChild(mk);ol.setAttribute("mask",`url(#m_${k})`);OCC[k]=mk.lastChild}
@@ -255,7 +278,19 @@ function build(){
   a.addEventListener("click",e=>{e.stopPropagation();if(touch&&armed!==k){e.preventDefault();armed=k;enter(k);return}armed=null;if(k==="grimoire"){e.preventDefault();openBook()}});
   a.addEventListener("focus",()=>enter(k));a.addEventListener("blur",()=>leave(k));
   a.addEventListener("keydown",e=>{if(e.key==="Enter"&&k==="grimoire")openBook()})}
+ buildList();for(const k in P){const i=new Image();i.src=`thumbs/${k}.webp`}  // thumbnails ready before the first hover
  requestAnimationFrame(tick)}
+// in portrait the scene scrolls sideways: bring the object into view when its word is tapped
+function reveal(k){if(!PORT.matches)return;const WR=document.querySelector(".wrap"),z=ZONES[k].bb,f=stage.offsetWidth/2400;WR.scrollTo({left:(z[0]+z[2]/2)*f-VW()/2,behavior:"smooth"})}
+function buildList(){const L=$("olist");
+ for(const k of ORDER){if(k===null){const g=document.createElement("span");g.className="gap";L.appendChild(g);continue}if(!ZONES[k]||!Z[k])continue;
+  const a=document.createElement("a"),u=link(k);a.textContent=LABEL[k]||P[k][0];if(SPECIAL.includes(k))a.className="sp";
+  if(u){a.href=u;if(!u.startsWith("mailto")){a.target="_blank";a.rel="noopener"}}else{a.href="#"}
+  if(!touch){a.addEventListener("mouseenter",()=>enter(k));a.addEventListener("mouseleave",()=>leave(k))}
+  a.addEventListener("focus",()=>enter(k));a.addEventListener("blur",()=>leave(k));
+  a.addEventListener("click",e=>{e.stopPropagation();if(touch&&armed!==k){e.preventDefault();armed=k;enter(k);reveal(k);return}armed=null;if(k==="grimoire"){e.preventDefault();openBook()}});
+  L.appendChild(a);LI[k]=a}
+}
 // around the scene, its outermost pixels are stretched and softened so the edges melt into the screen
 const AIM=new Image();AIM.src="base_1200.webp";
 function drawAmb(){const c=$("amb"),im=AIM;if(!im.complete||!im.naturalWidth)return;
