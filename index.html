@@ -113,25 +113,37 @@ canvas.dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 .tip.plain small{color:var(--cream)}
 .hint{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font-size:10.5px;opacity:.55;z-index:5;white-space:nowrap}
 @media (max-width:640px){.hint{font-size:9px;letter-spacing:.1em}}
-/* the list of interactive objects: a word lights up with its object, and the other way round */
-.foot{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:7px;padding:18px 24px 12px;background:linear-gradient(#0b081000,#0b0810b8 55%);pointer-events:none}
-.olist{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:5px 0;max-width:1440px;font-size:10px;letter-spacing:.12em;pointer-events:auto}
-.olist a{flex:none;color:var(--cream);opacity:.5;text-decoration:none;padding:2px 10px;white-space:nowrap;transition:opacity .2s,color .2s,text-shadow .2s;position:relative}
-.olist a.sp{color:var(--sp);opacity:.7}
+/* the list of interactive objects, in a panel on the left that folds away: a word lights up with its object, and the other way round */
+.side{position:fixed;left:0;top:56px;bottom:0;z-index:5;width:236px;transform:translateX(-236px);transition:transform .35s ease}
+.side.open{transform:none}
+.olist{height:100%;overflow-y:auto;padding:14px 16px 28px 26px;background:linear-gradient(90deg,#0b0810ee,#0b0810c8 75%,#0b081090);border-right:1px solid #f3e9df1a;scrollbar-width:thin;scrollbar-color:#f3e9df33 transparent}
+.olist a{display:block;color:var(--cream);opacity:.62;text-decoration:none;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;padding:4px 0;transition:opacity .2s,color .2s,text-shadow .2s}
+.olist a:hover{opacity:.9}
+.olist a.sp{color:var(--sp);opacity:.8}
 .olist a.on,.olist a:focus-visible{opacity:1;color:var(--line);text-shadow:0 0 8px #ffe9c8aa;outline:none}
 .olist a.sp.on,.olist a.sp:focus-visible{color:#e2d0ff;text-shadow:0 0 8px #c9a6ffcc}
-.olist a{padding:2px 8px}.olist .gap{display:none}
-/* a small dot between the words, except at the start of a line */
-.olist a:not(.ls)::before{content:"";position:absolute;left:-1.5px;top:50%;width:3px;height:3px;border-radius:50%;background:var(--cream);opacity:.4;transform:translateY(-50%)}
-@media (max-width:700px){.olist a{padding:2px 7px}}
-body:has(.book.on) .foot{opacity:0}
-.olbox{max-width:100%;pointer-events:auto}
-@media (max-width:700px){.foot{padding:16px 0 10px}.olbox{width:100%;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.olbox::-webkit-scrollbar{display:none}
- .olist{max-width:none;width:var(--olw,max-content);margin:0 auto;justify-content:flex-start;padding:0 14px;font-size:9.5px;row-gap:6px;letter-spacing:.1em}
+.olh{font-family:"IM Fell English",Georgia,serif;font-style:italic;font-size:16px;color:var(--soft);margin:16px 0 3px;letter-spacing:.01em}
+.stog{position:absolute;left:100%;top:22px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 7px;background:#0b0810e0;border:1px solid #f3e9df26;border-left:none;border-radius:0 9px 9px 0;color:var(--cream);font:500 10px Montserrat,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+.stog span{writing-mode:vertical-rl;transform:rotate(180deg)}
+.stog i{font-style:normal;font-size:13px;transition:transform .35s;transform:rotate(180deg)}
+.side.open .stog i{transform:none}
+.stog:hover,.stog:focus-visible{color:var(--line);border-color:#ffe9c866;outline:none}
+body:has(.book.on) .side{opacity:0;pointer-events:none}
+/* phone: a button at the bottom opens the same list as a sheet */
+@media (max-width:700px){
+ .side{top:auto;left:0;right:0;width:auto;transform:none;display:flex;flex-direction:column-reverse;align-items:center;pointer-events:none;transition:none}
+ .stog{position:relative;left:auto;top:auto;flex-direction:row;padding:9px 18px;margin:0 0 14px;border:1px solid #f3e9df40;border-radius:99px;pointer-events:auto;background:#0b0810d9}
+ .stog span{writing-mode:horizontal-tb;transform:none}
+ .stog i{transform:rotate(90deg)}.side.open .stog i{transform:rotate(-90deg)}
+ .olist{display:none;width:100%;height:auto;max-height:60vh;padding:6px 26px 14px;border:none;border-top:1px solid #f3e9df26;border-radius:16px 16px 0 0;background:#0b0810f2;pointer-events:auto;columns:2;column-gap:20px}
+ .side.open .olist{display:block}
+ .olist a{padding:6px 0;font-size:10px;break-inside:avoid}
+ .olh{break-after:avoid;margin:12px 0 2px;font-size:15px}
+ .hint{bottom:66px}
 }
 </style>
 <div class="tip" id="tip"><img alt=""><b class="caps"></b><small></small></div>
-<div class="foot"><nav class="olbox" id="olbox" aria-label="Interactive objects"><div class="olist caps" id="olist"></div></nav></div>
+<nav class="side" id="side" aria-label="Projects"><button class="stog" id="stog" type="button" aria-expanded="false" aria-controls="olist"><span>Projects</span><i aria-hidden="true">&#8249;</i></button><div class="olist" id="olist"></div></nav>
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cormorant+Garamond:wght@500;600&family=Libre+Baskerville&family=EB+Garamond&display=swap">
 <style>
@@ -195,7 +207,7 @@ const X={grimoire:["Project index","All projects","LS_Hover_Grimoire",null],
 const RET={LS_Hover_TeaPot:24};
 const SPECIAL=["grimoire","resume","contact"];  // not projects: violet outline and word
 // order of the word list: the three special objects, then the projects by grimoire category
-const ORDER=["grimoire","resume","contact",null,"tevarua","lighthouse","games2d","underwater","curiosity","market","pagoda","witch","foodtruck","mimic","kitchen","organic","archi","chara","illus","eye","shoreline","vfx","data"];
+const ORDER=["grimoire","resume","contact","Games","tevarua","lighthouse","games2d","3D Environment","underwater","curiosity","market","pagoda","3D Dioramas","witch","foodtruck","mimic","kitchen","Textures","organic","archi","Characters","chara","illus","VFX and Tools Dev","eye","shoreline","vfx","data"];  // strings without an object are headings, as in the grimoire
 const LABEL={grimoire:"Project index",resume:"Resume",contact:"Contact",eye:"Eye Shader",vfx:"VFX"};  // names in the word list only (the grimoire and the tooltips keep their own)
 const LI={};
 const OSTART={LS_Hover_Book_VFX:8};  // one-shot videos that start a few frames in (the VFX book: fewer shakes, the poof comes sooner)
@@ -264,7 +276,7 @@ function showTip(k){const t=tip.children,th=!!P[k];
 function cut(k){const o=OV[k];if(!o)return;o.want=false;o.playing=false;const full=o.m.w>=2400;if(!full)o.el.classList.add("cut");o.el.classList.remove("on");o.el.style.opacity="";
  if(full&&o.v){setTimeout(()=>{if(!o.playing&&!o.want){o.v.pause();o.v.currentTime=0}},260);return}
  if(o.v){o.v.pause();o.v.currentTime=0}else{o.i=0;o.xf=null;draw(o)}setOutl(o,0);requestAnimationFrame(()=>requestAnimationFrame(()=>o.el.classList.remove("cut")))}
-function enter(k){if(cur&&cur!==k)leave(cur);for(const q in OV)if(q!==k&&OV[q]&&(OV[q].i>0||OV[q].playing||OV[q].el.classList.contains("on")))cut(q);cur=k;$("lines").classList.add("hov");OL[k].classList.add("on");if(LI[k]){const w=LI[k],L=$("olbox");w.classList.add("on");if(L.scrollWidth>L.clientWidth+1)L.scrollTo({left:w.offsetLeft+w.offsetWidth/2-L.clientWidth/2,behavior:"smooth"})}startOv(k);showTip(k)}
+function enter(k){if(cur&&cur!==k)leave(cur);for(const q in OV)if(q!==k&&OV[q]&&(OV[q].i>0||OV[q].playing||OV[q].el.classList.contains("on")))cut(q);cur=k;$("lines").classList.add("hov");OL[k].classList.add("on");if(LI[k]){const w=LI[k],L=$("olist");w.classList.add("on");if(L.scrollHeight>L.clientHeight+1){const lr=L.getBoundingClientRect(),wr=w.getBoundingClientRect();if(wr.top<lr.top+20||wr.bottom>lr.bottom-20)L.scrollBy({top:wr.top-lr.top-L.clientHeight/2,behavior:"smooth"})}}startOv(k);showTip(k)}
 function leave(k){OL[k].classList.remove("on");if(LI[k])LI[k].classList.remove("on");stopOv(k);if(cur===k){cur=null;$("lines").classList.remove("hov");tip.classList.remove("show")}}
 
 function build(){
@@ -286,20 +298,21 @@ function build(){
  requestAnimationFrame(tick)}
 // in portrait the scene scrolls sideways: bring the object into view when its word is tapped
 function reveal(k){if(!PORT.matches)return;const WR=document.querySelector(".wrap"),z=ZONES[k].bb,f=stage.offsetWidth/2400;WR.scrollTo({left:(z[0]+z[2]/2)*f-VW()/2,behavior:"smooth"})}
-function buildList(){const L=$("olist");
- for(const k of ORDER){if(k===null){const g=document.createElement("span");g.className="gap";L.appendChild(g);continue}if(!ZONES[k]||!Z[k])continue;
+function buildList(){const L=$("olist"),SD=$("side"),TG=$("stog"),phone=matchMedia("(max-width:700px)");
+ const setOpen=o=>{SD.classList.toggle("open",o);TG.setAttribute("aria-expanded",o)};
+ let saved=null;try{saved=localStorage.getItem("labSide")}catch(e){}
+ setOpen(!phone.matches&&(saved?saved==="1":VW()>=1100));  // computer: open on a wide screen (or as the visitor left it); phone: closed
+ TG.addEventListener("click",e=>{e.stopPropagation();const o=!SD.classList.contains("open");setOpen(o);if(!phone.matches)try{localStorage.setItem("labSide",o?"1":"0")}catch(e){}});
+ document.addEventListener("click",e=>{if(phone.matches&&SD.classList.contains("open")&&!SD.contains(e.target))setOpen(false)});
+ phone.addEventListener("change",()=>setOpen(!phone.matches&&VW()>=1100));
+ for(const k of ORDER){if(!P[k]&&!LABEL[k]){const h=document.createElement("div");h.className="olh";h.textContent=k;L.appendChild(h);continue}if(!ZONES[k]||!Z[k])continue;
   const a=document.createElement("a"),u=link(k);a.textContent=LABEL[k]||P[k][0];if(SPECIAL.includes(k))a.className="sp";
   if(u){a.href=u;if(!u.startsWith("mailto")){a.target="_blank";a.rel="noopener"}}else{a.href="#"}
   if(!touch){a.addEventListener("mouseenter",()=>enter(k));a.addEventListener("mouseleave",()=>leave(k))}
-  a.addEventListener("focus",()=>enter(k));a.addEventListener("blur",()=>leave(k));
-  a.addEventListener("click",e=>{e.stopPropagation();if(touch&&armed!==k){e.preventDefault();armed=k;enter(k);reveal(k);return}armed=null;if(k==="grimoire"){e.preventDefault();openBook()}});
-  L.appendChild(a);LI[k]=a}
- fitList();addEventListener("resize",fitList)}
-function fitList(){const L=$("olist"),A=[...L.querySelectorAll("a")];L.style.removeProperty("--olw");A.forEach(a=>a.classList.remove("ls"));const lineStarts=()=>{let top=null;for(const a of A){const t=a.offsetTop;if(t!==top)a.classList.add("ls");top=t}};if(innerWidth>700){lineStarts();return}
- // on a phone: the words wrap onto three lines of about the same length, which scroll sideways together
- const ws=A.map(e=>e.getBoundingClientRect().width),tot=ws.reduce((a,b)=>a+b,0);let w=Math.ceil(tot/3);
- for(let n=0;n<60;n++){let line=0,rows=1;for(const x of ws){if(line+x>w+.5){rows++;line=x}else line+=x}if(rows<=3)break;w+=6}
- L.style.setProperty("--olw",(w+29)+"px");lineStarts()}
+  a.addEventListener("focus",()=>enter(k));a.addEventListener("blur",()=>{if(!(touch&&armed===k))leave(k)});  // the sheet closing must not unselect the object just tapped
+  // touch: the first tap shows the object in the scene (the sheet closes), a tap on the object then opens it
+  a.addEventListener("click",e=>{e.stopPropagation();if(touch&&armed!==k){e.preventDefault();if(phone.matches)setOpen(false);armed=k;enter(k);reveal(k);return}armed=null;if(k==="grimoire"){e.preventDefault();openBook()}});
+  L.appendChild(a);LI[k]=a}}
 // around the scene, its outermost pixels are stretched and softened so the edges melt into the screen
 const AIM=new Image();AIM.src="base_1200.webp";
 function drawAmb(){const c=$("amb"),im=AIM;if(!im.complete||!im.naturalWidth)return;
@@ -320,10 +333,16 @@ AIM.addEventListener("load",drawAmb);
   const sh=(t,s)=>{const o=vg.createShader(t);vg.shaderSource(o,s);vg.compileShader(o);return o},pr=vg.createProgram();
   vg.attachShader(pr,sh(vg.VERTEX_SHADER,"attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}"));
   vg.attachShader(pr,sh(vg.FRAGMENT_SHADER,`precision highp float;varying vec2 uv;uniform sampler2D B,M,N,Q;uniform vec4 G[8];uniform float T;const vec4 R=vec4(690./2400.,110./1600.,1070./2400.,1010./1600.);
-   void main(){vec4 q=texture2D(Q,(uv-R.xy)/R.zw);if(q.a<.5)discard;vec2 off=vec2(0.),dir=vec2(cos(q.g*6.283),sin(q.g*6.283));
+   const vec2 E=vec2(3./2400.,3./1600.);
+   void main(){vec4 q=texture2D(Q,(uv-R.xy)/R.zw);
+    if(q.a<.5){for(int j=0;j<4;j++){vec2 o=E*vec2(j<2?-1.:1.,mod(float(j),2.)<.5?-1.:1.);vec4 q2=texture2D(Q,(uv+o-R.xy)/R.zw);if(q2.a>=.5)q=q2;}}  // the soft edge of a leaf belongs to it too
+    if(q.a<.5)discard;vec2 off=vec2(0.),dir=vec2(cos(q.g*6.283),sin(q.g*6.283));
     for(int i=0;i<8;i++){vec4 g=G[i];float age=T-g.z;if(age<0.||age>2.5)continue;vec2 d=(uv-g.xy)*vec2(1.5,1.);
      float r=exp(-dot(d,d)/.012),w=sin(age*11.+q.r*6.283)*exp(-age*1.8)*smoothstep(0.,.08,age);off+=r*w*dir*.003*q.b;}
-    if(dot(off,off)<1e-9)discard;float m0=texture2D(M,uv).r,m1=texture2D(M,uv+off).r,a=max(m0,m1);if(a<.01)discard;
+    if(dot(off,off)<1e-9)discard;
+    // where a leaf was, including its soft edge, the clean background shows through, so the leaf leaves no outline behind when it moves
+    float m0=texture2D(M,uv).r;m0=max(m0,max(max(texture2D(M,uv+E).r,texture2D(M,uv-E).r),max(texture2D(M,uv+vec2(E.x,-E.y)).r,texture2D(M,uv+vec2(-E.x,E.y)).r)));
+    float m1=texture2D(M,uv+off).r,a=max(smoothstep(0.,.35,m0),m1);if(a<.01)discard;
     vec3 bg=texture2D(N,(uv-R.xy)/R.zw).rgb,lf=texture2D(B,uv+off).rgb;gl_FragColor=vec4(mix(bg,lf,m1)*a,a);}`));
   vg.linkProgram(pr);vg.useProgram(pr);
   const buf=vg.createBuffer();vg.bindBuffer(vg.ARRAY_BUFFER,buf);vg.bufferData(vg.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),vg.STATIC_DRAW);
