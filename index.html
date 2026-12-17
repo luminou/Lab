@@ -322,7 +322,7 @@ AIM.addEventListener("load",drawAmb);
   vg.attachShader(pr,sh(vg.FRAGMENT_SHADER,`precision highp float;varying vec2 uv;uniform sampler2D B,M,N,Q;uniform vec4 G[8];uniform float T;const vec4 R=vec4(690./2400.,110./1600.,1070./2400.,1010./1600.);
    void main(){vec4 q=texture2D(Q,(uv-R.xy)/R.zw);if(q.a<.5)discard;vec2 off=vec2(0.),dir=vec2(cos(q.g*6.283),sin(q.g*6.283));
     for(int i=0;i<8;i++){vec4 g=G[i];float age=T-g.z;if(age<0.||age>2.5)continue;vec2 d=(uv-g.xy)*vec2(1.5,1.);
-     float r=exp(-dot(d,d)/.006),w=sin(age*13.+q.r*6.283)*exp(-age*2.4)*smoothstep(0.,.08,age);off+=r*w*dir*.0008*q.b;}
+     float r=exp(-dot(d,d)/.012),w=sin(age*11.+q.r*6.283)*exp(-age*1.8)*smoothstep(0.,.08,age);off+=r*w*dir*.003*q.b;}
     if(dot(off,off)<1e-9)discard;float m0=texture2D(M,uv).r,m1=texture2D(M,uv+off).r,a=max(m0,m1);if(a<.01)discard;
     vec3 bg=texture2D(N,(uv-R.xy)/R.zw).rgb,lf=texture2D(B,uv+off).rgb;gl_FragColor=vec4(mix(bg,lf,m1)*a,a);}`));
   vg.linkProgram(pr);vg.useProgram(pr);
