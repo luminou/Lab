@@ -335,9 +335,10 @@ const PAR={F:.8,O:[0,0]};
   const sh=(t,s)=>{const o=vg.createShader(t);vg.shaderSource(o,s);vg.compileShader(o);return o},pr=vg.createProgram();
   vg.attachShader(pr,sh(vg.VERTEX_SHADER,"attribute vec2 p;varying vec2 vu;void main(){vu=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}"));
   vg.attachShader(pr,sh(vg.FRAGMENT_SHADER,`precision highp float;varying vec2 vu;uniform sampler2D B,M,N,Q,D;uniform vec4 G[8];uniform float T;uniform vec2 O;const float F=${PAR.F.toFixed(3)};
-   vec2 par(vec2 u){vec2 s=u;float pd=1.,pm=texture2D(D,u-O*(1.-F)).r;for(int i=1;i<=48;i++){float d=1.-float(i)/48.;vec2 q=u-O*(d-F);float m=texture2D(D,q).r;if(m>=d){if(m-d>.06){s-=normalize(O)*vec2(5./2400.,5./1600.);break;}float a=(pm-pd)/((pm-pd)-(m-d));return u-O*(mix(pd,d,clamp(a,0.,1.))-F);}pd=d;pm=m;s=q;}return s;}const vec4 R=vec4(690./2400.,110./1600.,1070./2400.,1010./1600.);
+   float gap=0.;vec2 par(vec2 u){vec2 s=u;float pd=1.,pm=texture2D(D,u-O*(1.-F)).r;for(int i=1;i<=64;i++){float d=1.-float(i)/64.;vec2 q=u-O*(d-F);float m=texture2D(D,q).r;if(m>=d){if(m-d>.035){gap=1.;break;}float a=(pm-pd)/((pm-pd)-(m-d));return u-O*(mix(pd,d,clamp(a,0.,1.))-F);}pd=d;pm=m;s=q;}return s;}const vec4 R=vec4(690./2400.,110./1600.,1070./2400.,1010./1600.);
    const vec2 E=vec2(3./2400.,3./1600.);
-   void main(){vec2 uv=dot(O,O)>0.?par(vu):vu;vec4 q=texture2D(Q,(uv-R.xy)/R.zw);  // the point of the photo seen here once shifted by depth
+   void main(){vec2 uv=dot(O,O)>0.?par(vu):vu;if(gap>.5)discard;  // a gap uncovered behind an object: the photo canvas below fills it, no leaf is drawn there
+    vec4 q=texture2D(Q,(uv-R.xy)/R.zw);  // the point of the photo seen here once shifted by depth
     if(q.a<.5){for(int j=0;j<4;j++){vec2 o=E*vec2(j<2?-1.:1.,mod(float(j),2.)<.5?-1.:1.);vec4 q2=texture2D(Q,(uv+o-R.xy)/R.zw);if(q2.a>=.5)q=q2;}}  // the soft edge of a leaf belongs to it too
     if(q.a<.5)discard;vec2 off=vec2(0.),dir=vec2(cos(q.g*6.283),sin(q.g*6.283));
     for(int i=0;i<8;i++){vec4 g=G[i];float age=T-g.z;if(age<0.||age>2.5)continue;vec2 d=(uv-g.xy)*vec2(1.5,1.);
@@ -587,9 +588,9 @@ requestAnimationFrame(dust);
   dg.attachShader(pr,sh(dg.VERTEX_SHADER,"attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}"));
   // march from the nearest depth to the farthest: the first surface met along the shift is the one seen, so near objects hide what is behind them
   dg.attachShader(pr,sh(dg.FRAGMENT_SHADER,`precision highp float;varying vec2 uv;uniform sampler2D B,D;uniform vec2 O;const float F=${F.toFixed(3)};
-   void main(){const int N=48;float pd=1.,pm=texture2D(D,uv-O*(1.-F)).r;vec2 s=uv;
+   void main(){const int N=64;float pd=1.,pm=texture2D(D,uv-O*(1.-F)).r;vec2 s=uv;
     for(int i=1;i<=N;i++){float d=1.-float(i)/float(N);vec2 q=uv-O*(d-F);float m=texture2D(D,q).r;
-     if(m>=d){if(m-d>.06){s-=normalize(O)*vec2(5./2400.,5./1600.);break;}float a=(pm-pd)/((pm-pd)-(m-d));s=uv-O*(mix(pd,d,clamp(a,0.,1.))-F);break;}  // hitting the side of a step (m far above d) means a gap uncovered behind an object: it takes the background beside it, not a stretched edge
+     if(m>=d){if(m-d>.035){s-=normalize(O)*vec2(5./2400.,5./1600.);break;}float a=(pm-pd)/((pm-pd)-(m-d));s=uv-O*(mix(pd,d,clamp(a,0.,1.))-F);break;}  // hitting the side of a step (m far above d) means a gap uncovered behind an object: it takes the background beside it, not a stretched edge
      pd=d;pm=m;s=q;}
     gl_FragColor=vec4(texture2D(B,s).rgb,1.);}`));
   dg.linkProgram(pr);dg.useProgram(pr);
