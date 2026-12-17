@@ -60,6 +60,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--cream);font-fami
 .ov video,.ov canvas{width:100%;height:100%;display:block}
 svg.lay{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #lines{pointer-events:none}
+#deep{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
 #vine{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ol{fill:none;stroke:#ffe9c8;stroke-width:2.4;stroke-linejoin:round;opacity:0;filter:url(#glow);transition:opacity .25s,stroke-width .25s}
 #lines .ol.on{opacity:.9}
@@ -87,6 +88,7 @@ canvas.dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none
 </style>
 <div class="amb" aria-hidden="true"><canvas id="amb"></canvas></div><div class="wrap"><div class="stage" id="stage">
   <img src="base.webp" srcset="base_1200.webp 1200w, base.webp 2400w" sizes="(orientation:portrait) and (max-width:700px) 240vw, min(100vw, 150vh)" alt="A witch's workshop: a wooden workbench covered with props, mushrooms and books on a tiled floor" id="base">
+  <canvas id="deep" aria-hidden="true"></canvas>
   <canvas id="vine" aria-hidden="true"></canvas>
   <svg class="lay" id="lines" viewBox="0 0 2400 1600"><defs><linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0" gradientTransform="rotate(18 .5 .5)"><stop offset="0" stop-color="#fff2dc" stop-opacity="0"/><stop offset=".5" stop-color="#fff2dc" stop-opacity=".5"/><stop offset="1" stop-color="#fff2dc" stop-opacity="0"/></linearGradient><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg>
   <canvas id="aura" aria-hidden="true"></canvas>
@@ -325,14 +327,17 @@ function drawAmb(){const c=$("amb"),im=AIM;if(!im.complete||!im.naturalWidth)ret
  g.addColorStop(0,"rgba(12,8,14,.85)");g.addColorStop(Math.max(0,a0),"rgba(12,8,14,0)");g.addColorStop(Math.min(1,1-a0),"rgba(12,8,14,0)");g.addColorStop(1,"rgba(12,8,14,.85)");
  x.fillStyle=g;x.fillRect(0,0,W,H)}
 AIM.addEventListener("load",drawAmb);
+// depth shift shared by the photo and the ivy (set by the depth block further down): focus depth, current shift in uv
+const PAR={F:.8,O:[0,0]};
 // the ivy stirs where the cursor passes, like a draught: its pixels are displaced by small damped waves
 {const VC=$("vine"),vg=VC.getContext("webgl",{premultipliedAlpha:true,alpha:true});
  if(vg){
   const sh=(t,s)=>{const o=vg.createShader(t);vg.shaderSource(o,s);vg.compileShader(o);return o},pr=vg.createProgram();
-  vg.attachShader(pr,sh(vg.VERTEX_SHADER,"attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}"));
-  vg.attachShader(pr,sh(vg.FRAGMENT_SHADER,`precision highp float;varying vec2 uv;uniform sampler2D B,M,N,Q;uniform vec4 G[8];uniform float T;const vec4 R=vec4(690./2400.,110./1600.,1070./2400.,1010./1600.);
+  vg.attachShader(pr,sh(vg.VERTEX_SHADER,"attribute vec2 p;varying vec2 vu;void main(){vu=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}"));
+  vg.attachShader(pr,sh(vg.FRAGMENT_SHADER,`precision highp float;varying vec2 vu;uniform sampler2D B,M,N,Q,D;uniform vec4 G[8];uniform float T;uniform vec2 O;const float F=${PAR.F.toFixed(3)};
+   vec2 par(vec2 u){vec2 s=u;float pd=1.,pm=texture2D(D,u-O*(1.-F)).r;for(int i=1;i<=48;i++){float d=1.-float(i)/48.;vec2 q=u-O*(d-F);float m=texture2D(D,q).r;if(m>=d){if(m-d>.06){s-=normalize(O)*vec2(5./2400.,5./1600.);break;}float a=(pm-pd)/((pm-pd)-(m-d));return u-O*(mix(pd,d,clamp(a,0.,1.))-F);}pd=d;pm=m;s=q;}return s;}const vec4 R=vec4(690./2400.,110./1600.,1070./2400.,1010./1600.);
    const vec2 E=vec2(3./2400.,3./1600.);
-   void main(){vec4 q=texture2D(Q,(uv-R.xy)/R.zw);
+   void main(){vec2 uv=dot(O,O)>0.?par(vu):vu;vec4 q=texture2D(Q,(uv-R.xy)/R.zw);  // the point of the photo seen here once shifted by depth
     if(q.a<.5){for(int j=0;j<4;j++){vec2 o=E*vec2(j<2?-1.:1.,mod(float(j),2.)<.5?-1.:1.);vec4 q2=texture2D(Q,(uv+o-R.xy)/R.zw);if(q2.a>=.5)q=q2;}}  // the soft edge of a leaf belongs to it too
     if(q.a<.5)discard;vec2 off=vec2(0.),dir=vec2(cos(q.g*6.283),sin(q.g*6.283));
     for(int i=0;i<8;i++){vec4 g=G[i];float age=T-g.z;if(age<0.||age>2.5)continue;vec2 d=(uv-g.xy)*vec2(1.5,1.);
@@ -349,13 +354,13 @@ AIM.addEventListener("load",drawAmb);
    for(const [k,v] of [[vg.TEXTURE_WRAP_S,vg.CLAMP_TO_EDGE],[vg.TEXTURE_WRAP_T,vg.CLAMP_TO_EDGE],[vg.TEXTURE_MIN_FILTER,nearest?vg.NEAREST:vg.LINEAR],[vg.TEXTURE_MAG_FILTER,nearest?vg.NEAREST:vg.LINEAR]])vg.texParameteri(vg.TEXTURE_2D,k,v);
    im.onload=()=>{vg.activeTexture(vg.TEXTURE0+u);vg.bindTexture(vg.TEXTURE_2D,t);vg.texImage2D(vg.TEXTURE_2D,0,vg.RGBA,vg.RGBA,vg.UNSIGNED_BYTE,im);ready++;if(u===1)maskData(im)};im.src=src};
   let ready=0,MD=null;const maskData=im=>{const c=document.createElement("canvas");c.width=240;c.height=160;const x=c.getContext("2d");x.drawImage(im,0,0,240,160);MD=x.getImageData(0,0,240,160).data};
-  tex(0,"base.webp");tex(1,"vine_m.png");tex(2,"novine.webp");tex(3,"leafph.png",true);vg.uniform1i(vg.getUniformLocation(pr,"B"),0);vg.uniform1i(vg.getUniformLocation(pr,"M"),1);vg.uniform1i(vg.getUniformLocation(pr,"N"),2);vg.uniform1i(vg.getUniformLocation(pr,"Q"),3);
-  const uG=vg.getUniformLocation(pr,"G"),uT=vg.getUniformLocation(pr,"T"),G=new Float32Array(32).fill(-10);let gi=0,last=0,lx=0,ly=0,vraf=0;
+  tex(0,"base.webp");tex(1,"vine_m.png");tex(2,"novine.webp");tex(3,"leafph.png",true);tex(4,"depth.png");vg.uniform1i(vg.getUniformLocation(pr,"D"),4);vg.uniform1i(vg.getUniformLocation(pr,"B"),0);vg.uniform1i(vg.getUniformLocation(pr,"M"),1);vg.uniform1i(vg.getUniformLocation(pr,"N"),2);vg.uniform1i(vg.getUniformLocation(pr,"Q"),3);
+  const uG=vg.getUniformLocation(pr,"G"),uT=vg.getUniformLocation(pr,"T"),uO=vg.getUniformLocation(pr,"O"),G=new Float32Array(32).fill(-10);let gi=0,last=0,lx=0,ly=0,vraf=0;
   const near=(u,v)=>{if(!MD)return false;for(let dy=-6;dy<=6;dy+=3)for(let dx=-6;dx<=6;dx+=3){const X=Math.round(u*240)+dx,Y=Math.round(v*160)+dy;if(X>=0&&Y>=0&&X<240&&Y<160&&MD[(Y*240+X)*4]>100)return true}return false};
   function frame(){vraf=0;const t=performance.now()/1000;let live=false;for(let i=0;i<8;i++)if(t-G[i*4+2]<2.5)live=true;
    const r=VC.getBoundingClientRect(),d=Math.min(1.5,devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);if(VC.width!==w||VC.height!==h){VC.width=w;VC.height=h}
-   vg.viewport(0,0,w,h);vg.clearColor(0,0,0,0);vg.clear(vg.COLOR_BUFFER_BIT);if(!live||ready<4)return;
-   vg.uniform4fv(uG,G);vg.uniform1f(uT,t);vg.drawArrays(vg.TRIANGLE_STRIP,0,4);vraf=requestAnimationFrame(frame)}
+   vg.viewport(0,0,w,h);vg.clearColor(0,0,0,0);vg.clear(vg.COLOR_BUFFER_BIT);if(!live||ready<5)return;
+   vg.uniform4fv(uG,G);vg.uniform1f(uT,t);vg.uniform2fv(uO,PAR.O);vg.drawArrays(vg.TRIANGLE_STRIP,0,4);vraf=requestAnimationFrame(frame)}
   stage.addEventListener("pointermove",e=>{const r=VC.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height,t=performance.now()/1000;
    const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;if(t-last<.09||Math.hypot(dx,dy)<2||!near(u,v))return;last=t;
    G.set([u,v,t,Math.atan2(dy,dx)],gi*4);gi=(gi+1)%8;if(!vraf)vraf=requestAnimationFrame(frame)})}}addEventListener("resize",drawAmb);setTimeout(drawAmb,50);
@@ -573,6 +578,68 @@ function dust(t){requestAnimationFrame(dust);const dt=Math.min(50,t-(lt||t))/16.
 const TC={};function tint(c){const q=c.map(v=>v>>3<<3).join();if(TC[q])return TC[q];const o=document.createElement("canvas");o.width=o.height=64;const g=o.getContext("2d");
  g.drawImage(spr,0,0);g.globalCompositeOperation="source-in";g.fillStyle=`rgb(${q})`;g.fillRect(0,0,64,64);return TC[q]=o}
 requestAnimationFrame(dust);
+// depth: the scene shifts with the cursor (computer) or the tilt of the phone (gyroscope), each pixel by its own depth, read from Unreal's depth map
+{const DC=$("deep"),BI=$("base"),VC=$("vine"),AU=$("aura"),RM=matchMedia("(prefers-reduced-motion: reduce)");
+ const dg=RM.matches?null:DC.getContext("webgl",{alpha:false,antialias:false});
+ if(dg){
+  const F=PAR.F,AX=70,AY=42;  // depth in focus (the workbench), shift in px of the 2400 px scene per unit of depth (horizontal, vertical)
+  const sh=(t,s)=>{const o=dg.createShader(t);dg.shaderSource(o,s);dg.compileShader(o);return o},pr=dg.createProgram();
+  dg.attachShader(pr,sh(dg.VERTEX_SHADER,"attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}"));
+  // march from the nearest depth to the farthest: the first surface met along the shift is the one seen, so near objects hide what is behind them
+  dg.attachShader(pr,sh(dg.FRAGMENT_SHADER,`precision highp float;varying vec2 uv;uniform sampler2D B,D;uniform vec2 O;const float F=${F.toFixed(3)};
+   void main(){const int N=48;float pd=1.,pm=texture2D(D,uv-O*(1.-F)).r;vec2 s=uv;
+    for(int i=1;i<=N;i++){float d=1.-float(i)/float(N);vec2 q=uv-O*(d-F);float m=texture2D(D,q).r;
+     if(m>=d){if(m-d>.06){s-=normalize(O)*vec2(5./2400.,5./1600.);break;}float a=(pm-pd)/((pm-pd)-(m-d));s=uv-O*(mix(pd,d,clamp(a,0.,1.))-F);break;}  // hitting the side of a step (m far above d) means a gap uncovered behind an object: it takes the background beside it, not a stretched edge
+     pd=d;pm=m;s=q;}
+    gl_FragColor=vec4(texture2D(B,s).rgb,1.);}`));
+  dg.linkProgram(pr);dg.useProgram(pr);
+  const buf=dg.createBuffer();dg.bindBuffer(dg.ARRAY_BUFFER,buf);dg.bufferData(dg.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),dg.STATIC_DRAW);
+  const ap=dg.getAttribLocation(pr,"p");dg.enableVertexAttribArray(ap);dg.vertexAttribPointer(ap,2,dg.FLOAT,false,0,0);
+  dg.uniform1i(dg.getUniformLocation(pr,"B"),0);dg.uniform1i(dg.getUniformLocation(pr,"D"),1);const uO=dg.getUniformLocation(pr,"O");
+  let ready=0;const DZ={};
+  const tex=(u,im)=>{const t=dg.createTexture();dg.activeTexture(dg.TEXTURE0+u);dg.bindTexture(dg.TEXTURE_2D,t);
+   for(const [k,v] of [[dg.TEXTURE_WRAP_S,dg.CLAMP_TO_EDGE],[dg.TEXTURE_WRAP_T,dg.CLAMP_TO_EDGE],[dg.TEXTURE_MIN_FILTER,dg.LINEAR],[dg.TEXTURE_MAG_FILTER,dg.LINEAR]])dg.texParameteri(dg.TEXTURE_2D,k,v);
+   dg.texImage2D(dg.TEXTURE_2D,0,dg.RGBA,dg.RGBA,dg.UNSIGNED_BYTE,im);ready++;kick()};
+  // the photo already shown (2400 or 1200 px, as the browser picked it), and the depth map
+  const useBase=()=>{const im=new Image();im.onload=()=>tex(0,im);im.src=BI.currentSrc||BI.src};
+  if(BI.complete&&BI.naturalWidth)useBase();else BI.addEventListener("load",useBase,{once:true});
+  const DI=new Image();DI.onload=()=>{tex(1,DI);zoneDepths()};DI.src="depth.png";
+  // each object's depth (median of the depth map inside its zone): its outline, hover animation and click zone move with it
+  function zoneDepths(){const W=600,H=400,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});
+   x.drawImage(DI,0,0,W,H);const dd=x.getImageData(0,0,W,H).data;
+   for(const [k,z] of Object.entries(ZONES)){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.setTransform(W/2400,0,0,H/1600,0,0);x.fillStyle="#fff";x.fill(new Path2D(z.d));
+    const m=x.getImageData(0,0,W,H).data,v=[];for(let i=0;i<m.length;i+=4)if(m[i+3]>128)v.push(dd[i]);
+    v.sort((a,b)=>a-b);DZ[k]=v.length?v[v.length>>1]/255:F}
+   kick()}
+  // where the scene looks from: -1..1 on each axis, eased towards the target
+  let tx=0,ty=0,cx=0,cy=0,raf=0;
+  function kick(){if(!raf)raf=requestAnimationFrame(step)}
+  function step(){raf=0;cx+=(tx-cx)*.08;cy+=(ty-cy)*.08;const done=Math.abs(tx-cx)<.002&&Math.abs(ty-cy)<.002;if(done){cx=tx;cy=ty}
+   if($("book").classList.contains("on"))return;render();if(!done)kick()}
+  function size(){const r=DC.getBoundingClientRect(),d=Math.min(touch?1.5:2,devicePixelRatio||1),w=Math.min(2400,Math.round(r.width*d)),h=Math.round(w/1.5);
+   if(w>0&&(DC.width!==w||DC.height!==h)){DC.width=w;DC.height=h}}
+  function render(){if(ready<2)return;size();dg.viewport(0,0,DC.width,DC.height);
+   const sx=-cx*AX,sy=-cy*AY,f=stage.offsetWidth/2400;PAR.O=[sx/2400,sy/1600];dg.uniform2f(uO,PAR.O[0],PAR.O[1]);dg.drawArrays(dg.TRIANGLE_STRIP,0,4);
+   // the layers drawn above the photo follow the depth of their object
+   for(const k in DZ){const dz=DZ[k]-F,x=(sx*dz).toFixed(2),y=(sy*dz).toFixed(2),tr=`translate(${x} ${y})`;
+    if(OL[k])OL[k].setAttribute("transform",tr);if(Z[k])Z[k].setAttribute("transform",tr);if(OV[k])OV[k].el.style.translate=`${(x*f).toFixed(2)}px ${(y*f).toFixed(2)}px`}
+   if(DZ.vfx!=null)AU.style.translate=`${(sx*(DZ.vfx-F)*f).toFixed(2)}px ${(sy*(DZ.vfx-F)*f).toFixed(2)}px`}
+  new ResizeObserver(()=>{if(ready>=2)render()}).observe(DC);
+  {const iv=setInterval(()=>{if(Object.keys(OV).length&&ready>=2){render();clearInterval(iv)}},300)}  // the hover layers arrive after the manifest
+  addEventListener("pointerup",()=>{if($("book").classList.contains("on"))return;kick()});
+  new MutationObserver(()=>{if(!$("book").classList.contains("on"))kick()}).observe($("book"),{attributes:true,attributeFilter:["class"]});
+  const cl=v=>Math.max(-1,Math.min(1,v));
+  // computer: the cursor
+  addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;tx=cl(e.clientX/VW()*2-1);ty=cl(e.clientY/VH()*2-1);kick()});
+  document.documentElement.addEventListener("mouseleave",()=>{tx=ty=0;kick()});
+  // phone and tablet: the gyroscope, around the way the device is held (that rest position follows slowly)
+  const DOE=window.DeviceOrientationEvent;let rest=null;
+  const tilt=e=>{if(e.beta==null||e.gamma==null)return;const a=((screen.orientation&&screen.orientation.angle)??window.orientation??0)%360;
+   let x=e.gamma,y=e.beta;if(a===90){x=e.beta;y=-e.gamma}else if(a===270||a===-90){x=-e.beta;y=e.gamma}
+   if(!rest)rest=[x,y];rest[0]+=(x-rest[0])*.01;rest[1]+=(y-rest[1])*.01;tx=cl((x-rest[0])/14);ty=cl((y-rest[1])/14);kick()};
+  if(touch&&DOE){addEventListener("deviceorientation",tilt);  // Android: works straight away
+   if(typeof DOE.requestPermission==="function")addEventListener("touchend",()=>{DOE.requestPermission().catch(()=>{})},{once:true,capture:true})}  // iPhone: the motion sensors are asked for at the first tap
+ }}
 }
 </script>
 </body>
