@@ -665,7 +665,8 @@ const scene = (() => {
 
       // The ivy, from the wind video, as a layer of its own: its leaves move, so they cannot follow the depth
       // map of the still render. Under it, the scene without the ivy; the layer itself shifts with the smooth
-      // depth of the ivy (wind_mask.webp green), and keeps only what differs from the scene without the ivy.
+      // depth of the ivy (wind_mask.webp green). The video holds the ivy's colour in its top half and its
+      // coverage in its bottom half.
       if (wind > 0.) {
         vec2 pb = (back - REGION.xy) / REGION.zw;
         if (pb == clamp(pb, 0., 1.)) color = mix(color, texture2D(bare, back).rgb, texture2D(windMask, pb).r);
@@ -674,9 +675,9 @@ const scene = (() => {
           for (int i = 0; i < 3; i++) q = vUv - offset * (texture2D(windMask, clamp((q - REGION.xy) / REGION.zw, 0., 1.)).g - F);
         vec2 p = (q - REGION.xy) / REGION.zw;
         if (p == clamp(p, 0., 1.)) {
-          vec3 v = texture2D(windClip, p).rgb, d = abs(v - texture2D(bare, q).rgb);
-          float a = smoothstep(.05, .14, max(d.r, max(d.g, d.b))) * texture2D(windMask, p).r;
-          color = mix(color, v, a);
+          vec2 top = vec2(p.x, clamp(p.y, .001, .999) * .5);
+          float a = texture2D(windClip, top + vec2(0., .5)).r * texture2D(windMask, p).r;
+          color = mix(color, texture2D(windClip, top).rgb, a);
         }
       }
       gl_FragColor = vec4(color, 1.);
@@ -713,7 +714,7 @@ const scene = (() => {
   const video = document.createElement("video");
   Object.assign(video, { muted: true, loop: true, playsInline: true, preload: "auto" });
   video.setAttribute("playsinline", "");
-  video.innerHTML = '<source src="wind.webm" type="video/webm"><source src="wind.mp4" type="video/mp4">';
+  video.innerHTML = '<source src="wind.webm?v=2" type="video/webm"><source src="wind.mp4?v=2" type="video/mp4">';
   const clipTexture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE5);
   gl.bindTexture(gl.TEXTURE_2D, clipTexture);
