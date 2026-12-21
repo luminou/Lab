@@ -778,9 +778,9 @@ const parallax = (() => {
         float age = time - g.z;
         if (age < 0. || age > 2.5) continue;
         vec2 d = (uv - g.xy) * vec2(1.5, 1.);
-        float reach = exp(-dot(d, d) / .03);
+        float reach = exp(-dot(d, d) / .012);
         float wave = sin(age * 11. + leaf.r * 6.283) * exp(-age * 1.8) * smoothstep(0., .08, age);
-        off += reach * wave * dir * .002 * leaf.b;
+        off += reach * wave * dir * .003 * leaf.b;
       }
       if (dot(off, off) < 1e-9) discard;
 
