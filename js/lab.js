@@ -719,11 +719,11 @@ const scene = (() => {
     img.src = "ivy.png";
   }
 
-  // the wind video (Unreal render of the SimpleGrassWind, a 4 s loop of the ivy area), on texture unit 5
+  // the wind video (Unreal render of the SimpleGrassWind, 12 s of the ivy area played forward then backward), on texture unit 5
   const video = document.createElement("video");
   Object.assign(video, { muted: true, loop: true, playsInline: true, preload: "auto" });
   video.setAttribute("playsinline", "");
-  video.innerHTML = '<source src="wind.webm?v=2" type="video/webm"><source src="wind.mp4?v=2" type="video/mp4">';
+  video.innerHTML = '<source src="wind.webm?v=3" type="video/webm"><source src="wind.mp4?v=3" type="video/mp4">';
   const clipTexture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE5);
   gl.bindTexture(gl.TEXTURE_2D, clipTexture);
