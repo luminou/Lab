@@ -4,39 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clémentine Garoche's Lab</title>
+<meta name="claude:search" content="Interactive portfolio page: a hand-crafted 3D witch's workshop rendered in Unreal, where each object on the workbench leads to a project. Hovering an object animates it inside a glowing outline, the scene shifts in depth with the cursor, floating dust swirls around it, and the grimoire opens an index of all projects.">
+<meta name="description" content="An interactive portfolio by Clémentine Garoche: a witch's workshop rendered in Unreal Engine 5.8. Hover the objects to explore my 3D, tech art and game projects.">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="description" content="An interactive portfolio by Clémentine Garoche: a witch's workshop rendered in Unreal Engine 5.8. Hover the objects to explore my 3D, tech art and game projects.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://luminou.github.io/Lab/">
 <meta property="og:title" content="Clémentine Garoche's Lab">
 <meta property="og:description" content="An interactive portfolio: a witch's workshop rendered in Unreal Engine 5.8. Hover the objects to explore my projects.">
 <meta property="og:image" content="https://luminou.github.io/Lab/og.jpg">
-<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://luminou.github.io/Lab/og.jpg">
-<meta name="claude:search" content="Interactive portfolio page: a hand-crafted 3D witch's workshop rendered in Unreal, where each object on the workbench leads to a project. Hovering an object animates it inside a glowing outline, floating dust swirls around the cursor, and the grimoire opens an index of all projects.">
-<style>
-@font-face{font-family:Montserrat;font-weight:400;src:url(montserrat-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:Montserrat;font-weight:500;src:url(montserrat-latin-500-normal.woff2) format("woff2")}
-:root{--bg:#0b0810;--cream:#f3e9df;--orange:#ee8a4a;--soft:#f2b98f;--panel:#1b110bf0;--line:#ffe9c8;--sp:#c9a6ff}
-*{box-sizing:border-box}
-html{touch-action:manipulation}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--cream);font-family:Montserrat,system-ui,sans-serif;overflow:hidden}
-.caps{text-transform:uppercase;letter-spacing:.18em}
-
-</style>
+<link rel="stylesheet" href="css/lab.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cormorant+Garamond:wght@500;600&family=Libre+Baskerville&family=EB+Garamond&display=swap">
 </head>
 <body>
-<style>
-.top{position:fixed;inset:0 0 auto 0;height:56px;display:flex;align-items:center;gap:26px;padding:0 26px;z-index:6;background:linear-gradient(#0b0810d0,#0b081000)}
-.top h1{margin:0;font-weight:500;font-size:15px;flex:1;white-space:nowrap;display:flex;align-items:center;gap:12px}
-.top h1 img{height:30px;width:auto;display:block}
-.top a{color:var(--cream);text-decoration:none;font-size:12px;opacity:.8}
-.top a:hover,.top a:focus-visible{opacity:1;color:var(--orange)}
-@media (max-width:640px){.top{gap:14px;padding:0 14px}.top h1{font-size:13px}.top a{font-size:11px;letter-spacing:.1em}}
-@media (max-width:560px){.top{height:auto;flex-wrap:wrap;justify-content:center;row-gap:4px;padding:8px 12px 14px}.top h1{flex:1 0 100%;justify-content:center;font-size:12px;gap:8px}.top h1 img{height:24px}}
-</style>
 <header class="top">
   <h1 class="caps"><img src="logo.png" alt="">Clémentine Garoche's Lab</h1>
   <a class="caps" href="https://luminou.github.io/Resume/en.html" target="_blank" rel="noopener">Resume</a>
@@ -44,608 +28,49 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--cream);font-fami
   <a class="caps" href="mailto:c.garoche@gmail.com">Contact</a>
 </header>
 
-<style>
-.wrap{position:fixed;inset:0;overflow:hidden}
-.stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,150vh);aspect-ratio:3/2}
-/* the whole scene stays visible; a blurred copy of it fills the rest of the screen */
-.amb{position:fixed;inset:0;overflow:hidden;pointer-events:none}
-.amb canvas{width:100%;height:100%;display:block}
-@media (min-aspect-ratio:3/2){.stage{-webkit-mask-image:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000);mask-image:linear-gradient(90deg,#0000,#000 12%,#000 88%,#0000)}}
-@media (max-aspect-ratio:3/2){.stage{-webkit-mask-image:linear-gradient(#0000,#000 12%,#000 88%,#0000);mask-image:linear-gradient(#0000,#000 12%,#000 88%,#0000)}}
-.stage>img{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
-.ov{position:absolute;opacity:0;pointer-events:none;transition:opacity .22s ease;-webkit-mask-size:100% 100%;mask-size:100% 100%}
-.ov.on{opacity:1}
-.ov.cut{transition:none}
-.ov.full{transition:opacity .6s ease}
-.ov video,.ov canvas{width:100%;height:100%;display:block}
-svg.lay{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#lines{pointer-events:none}
-#deep{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
-#vine{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.ol{fill:none;stroke:#ffe9c8;stroke-width:2.4;stroke-linejoin:round;opacity:0;filter:url(#glow);transition:opacity .25s,stroke-width .25s}
-#lines .ol.on{opacity:.9}
-/* grimoire, resume and crystal are not projects: their outline has its own colour */
-.ol.sp{stroke:var(--sp)}
-/* the outlines breathe softly, without pause, so visitors know what to hover */
-#lines:not(.hov) .ol:not(.on){animation:olp 2.6s ease-in-out infinite}
-/* on a touch screen the other outlines keep breathing while one object is selected, so the visitor knows they can still be tapped */
-@media (hover:none){#lines .ol:not(.on){animation:olp 2.6s ease-in-out infinite}}
-/* the objects themselves light up softly, then rest a moment unlit */
-.olf{fill:#ffe9c8;opacity:0;mix-blend-mode:screen;pointer-events:none}
-@keyframes olf{0%,62%,100%{opacity:0}31%{opacity:.17}}
-body:has(.book.on) #lines .ol,body:has(.book.on) #lines .olf{animation:none}
+<div class="amb" aria-hidden="true"><canvas id="amb"></canvas></div>
+<div class="wrap">
+  <div class="stage" id="stage">
+    <img id="base" src="base.webp" srcset="base_1200.webp 1200w, base.webp 2400w"
+         sizes="(orientation: portrait) and (max-width: 700px) 240vw, min(100vw, 150vh)"
+         alt="A witch's workshop: a wooden workbench covered with props, mushrooms and books on a tiled floor">
+    <canvas id="deep" aria-hidden="true"></canvas>
+    <canvas id="vine" aria-hidden="true"></canvas>
+    <svg class="lay" id="lines" viewBox="0 0 2400 1600">
+      <defs>
+        <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="3" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+    </svg>
+    <canvas id="aura" aria-hidden="true"></canvas>
+    <canvas id="dust" aria-hidden="true"></canvas>
+    <svg class="lay" id="hit" viewBox="0 0 2400 1600"></svg>
+  </div>
+</div>
 
-@keyframes olp{0%,100%{opacity:.18}50%{opacity:.8}}
-
-.z{fill:transparent;cursor:pointer;pointer-events:all}
-a:focus{outline:none}
-canvas.dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-/* the VFX book: violet dust floating above it, so its poof is not missed */
-#aura{position:absolute;left:calc(820/2400*100%);top:calc(20/1600*100%);width:calc(260/2400*100%);height:calc(440/1600*100%);pointer-events:none;mix-blend-mode:screen;transition:opacity .4s}
-#aura.off{opacity:0}
-@media (orientation:portrait) and (max-width:700px){.wrap{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}.wrap::-webkit-scrollbar{display:none}
- .stage{left:0;transform:translateY(-50%);width:min(240vw,calc((100vh - 120px)*1.5))}}
-</style>
-<div class="amb" aria-hidden="true"><canvas id="amb"></canvas></div><div class="wrap"><div class="stage" id="stage">
-  <img src="base.webp" srcset="base_1200.webp 1200w, base.webp 2400w" sizes="(orientation:portrait) and (max-width:700px) 240vw, min(100vw, 150vh)" alt="A witch's workshop: a wooden workbench covered with props, mushrooms and books on a tiled floor" id="base">
-  <canvas id="deep" aria-hidden="true"></canvas>
-  <canvas id="vine" aria-hidden="true"></canvas>
-  <svg class="lay" id="lines" viewBox="0 0 2400 1600"><defs><linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0" gradientTransform="rotate(18 .5 .5)"><stop offset="0" stop-color="#fff2dc" stop-opacity="0"/><stop offset=".5" stop-color="#fff2dc" stop-opacity=".5"/><stop offset="1" stop-color="#fff2dc" stop-opacity="0"/></linearGradient><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg>
-  <canvas id="aura" aria-hidden="true"></canvas>
-  <canvas class="dust" id="dust"></canvas>
-  <svg class="lay" id="hit" viewBox="0 0 2400 1600"></svg>
-</div></div>
-
-<style>
-.tip{position:fixed;z-index:8;pointer-events:none;opacity:0;transform:translate(-50%,calc(-100% - 14px));transition:opacity .15s;
-  background:var(--panel);padding:8px 12px 8px;max-width:230px;text-align:center;box-shadow:0 10px 28px #000a;
-  clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(50% + 9px) calc(100% - 9px),50% 100%,calc(50% - 9px) calc(100% - 9px),0 calc(100% - 9px));padding-bottom:16px}
-.tip.below{transform:translate(-50%,14px);clip-path:none;padding-bottom:8px}
-.tip.left{transform:translate(-100%,-50%);clip-path:none;padding-bottom:8px}
-.tip.right{transform:translate(0,-50%);clip-path:none;padding-bottom:8px}
-.tip.mid{transform:translate(-50%,-50%);clip-path:none;padding-bottom:8px}
-.tip.show{opacity:1}
-.tip b{display:block;font-weight:500;font-size:11px;line-height:1.35;white-space:nowrap}
-.tip img{display:none;width:132px;height:132px;margin:0 auto}
-.tip.th{padding:6px 6px 15px}.tip.th.below,.tip.th.left,.tip.th.right,.tip.th.mid{padding-bottom:7px}
-.tip.th img{display:block}.tip.th b{display:none}.tip.th small{margin-top:6px}
-@media (max-width:640px),(max-height:560px){.tip img{width:96px;height:96px}}
-.tip small{display:block;font-size:10px;color:var(--soft);margin-top:3px}
-.tip small:empty{display:none}
-.tip.plain small{color:var(--cream)}
-.hint{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);font-size:10.5px;opacity:.55;z-index:5;white-space:nowrap}
-@media (max-width:640px){.hint{font-size:9px;letter-spacing:.1em}}
-/* the list of interactive objects, in a panel on the left that folds away: a word lights up with its object, and the other way round */
-.side{position:fixed;left:0;top:56px;bottom:0;z-index:5;width:236px;transform:translateX(-236px);transition:transform .35s ease}
-.side.open{transform:none}
-.olist{height:100%;overflow-y:auto;padding:14px 16px 28px 26px;background:linear-gradient(90deg,#0b0810ee,#0b0810c8 75%,#0b081090);border-right:1px solid #f3e9df1a;scrollbar-width:thin;scrollbar-color:#f3e9df33 transparent}
-.olist a{display:block;color:var(--cream);opacity:.62;text-decoration:none;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;padding:4px 0;transition:opacity .2s,color .2s,text-shadow .2s}
-.olist a:hover{opacity:.9}
-.olist a.on,.olist a:focus-visible{opacity:1;color:var(--line);text-shadow:0 0 8px #ffe9c8aa;outline:none}
-.olh{font-size:10.5px;font-weight:500;letter-spacing:.13em;text-transform:uppercase;color:var(--soft);margin:18px 0 3px}
-.stog{position:absolute;left:100%;top:22px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 7px;background:#0b0810e0;border:1px solid #f3e9df26;border-left:none;border-radius:0 9px 9px 0;color:var(--cream);font:500 10px Montserrat,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
-.stog span{writing-mode:vertical-rl;transform:rotate(180deg)}
-.stog i{font-style:normal;font-size:13px;transition:transform .35s;transform:rotate(180deg)}
-.side.open .stog i{transform:none}
-.stog:hover,.stog:focus-visible{color:var(--line);border-color:#ffe9c866;outline:none}
-body:has(.book.on) .side{opacity:0;pointer-events:none}
-/* phone: a button at the bottom opens the same list as a sheet */
-@media (max-width:700px){
- .side{top:auto;left:0;right:0;width:auto;transform:none;display:flex;flex-direction:column-reverse;align-items:center;pointer-events:none;transition:none}
- .stog{position:relative;left:auto;top:auto;flex-direction:row;padding:9px 18px;margin:0 0 14px;border:1px solid #f3e9df40;border-radius:99px;pointer-events:auto;background:#0b0810d9}
- .stog span{writing-mode:horizontal-tb;transform:none}
- .stog i{transform:rotate(90deg)}.side.open .stog i{transform:rotate(-90deg)}
- .olist{display:none;width:100%;height:auto;max-height:60vh;padding:6px 26px 14px;border:none;border-top:1px solid #f3e9df26;border-radius:16px 16px 0 0;background:#0b0810f2;pointer-events:auto;columns:2;column-gap:20px}
- .side.open .olist{display:block}
- .olist a{padding:6px 0;font-size:10px;break-inside:avoid}
- .olh{break-after:avoid;margin:12px 0 2px;font-size:10px}
- .hint{bottom:66px}
-}
-</style>
 <div class="tip" id="tip"><img alt=""><b class="caps"></b><small></small></div>
-<nav class="side" id="side" aria-label="Projects"><button class="stog" id="stog" type="button" aria-expanded="false" aria-controls="olist"><span>Projects</span><i aria-hidden="true">&#8249;</i></button><div class="olist" id="olist"></div></nav>
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Cormorant+Garamond:wght@500;600&family=Libre+Baskerville&family=EB+Garamond&display=swap">
-<style>
-.book{position:fixed;inset:0;z-index:20;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;background:#07040acc;opacity:0;pointer-events:none;transition:opacity .35s}
-.book.on{opacity:1;pointer-events:auto}
-.bk{position:relative;flex:none;width:min(1500px,96vw,calc((100vh - 90px)*1.5));border-radius:10px;overflow:hidden;box-shadow:0 24px 60px #000c}
-.bk>img{width:100%;display:block}
-#gl{position:absolute;inset:0;width:100%;height:100%;transition:opacity .2s;pointer-events:none}
-#gl.fade{opacity:0}
-#tabs{position:absolute;inset:0;pointer-events:none}
-#paper{position:absolute;inset:0;width:100%;pointer-events:none}
-.tab{position:absolute;pointer-events:auto;border:0;padding:0;cursor:pointer;color:#f6e8d2;font-family:"IM Fell English",Georgia,serif;writing-mode:vertical-rl;letter-spacing:.02em;box-shadow:0 3px 8px #0008;filter:brightness(.8) saturate(.85);transition:filter .2s;border-radius:0 7px 7px 0;white-space:normal;line-height:1.05;text-align:center;overflow:hidden;box-sizing:border-box}
-.tab.l{border-radius:7px 0 0 7px}.tab.l span{display:inline-block;transform:rotate(180deg)}
-.tab{border:2.5px solid #d4ad5c;border-left:0;box-sizing:border-box;box-shadow:3px 2px 6px #0007;background-image:linear-gradient(90deg,#000a,#0000 38%)!important}
-.tab.l{border-left:2.5px solid #d4ad5c;border-right:0;box-shadow:-3px 2px 6px #0007;background-image:linear-gradient(270deg,#000a,#0000 38%)!important}
-.tab .dg{font-style:normal;font-family:"EB Garamond",Georgia,serif;font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1;font-size:1.02em;font-weight:400}
-.tab:hover,.tab:focus-visible{filter:brightness(.95)}
-.tab.cur{filter:brightness(1.15) saturate(1.1);border-color:#f6d98a;box-shadow:0 0 12px #f2c96acc}
-.close{display:block;margin:14px auto 0;background:none;border:1px solid #f3e9df55;color:var(--cream);font:inherit;font-size:11px;padding:9px 18px;cursor:pointer}
-@media (max-width:999px),(max-height:699px){.close{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);margin:0;white-space:nowrap;background:#0c080ecc;z-index:3}}
-.close:hover{border-color:var(--orange);color:var(--orange)}
-.snap{position:absolute;top:50%;width:1px;height:1px;pointer-events:none;scroll-snap-align:center;display:none}
-.bhint{display:none;position:fixed;left:50%;bottom:56px;transform:translateX(-50%);font-size:10px;opacity:.6;white-space:nowrap;z-index:3}
-.book.port{display:block;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:0;scrollbar-width:none;overscroll-behavior:contain}
-.book.port::-webkit-scrollbar{display:none}
-.book.port .snap,.book.port .bhint{display:block}
-</style>
-<div class="book" id="book" role="dialog" aria-label="Project grimoire"><div class="bk"><img src="book.webp" alt="">
-<div id="tabs"></div><img id="paper" src="book.webp" alt=""><canvas id="gl"></canvas><i class="snap" id="snL"></i><i class="snap" id="snR"></i></div>
-<div class="bhint caps">Swipe to see the other page</div>
-<button class="close caps" id="bclose">Close the grimoire</button></div>
+<nav class="side" id="side" aria-label="Projects">
+  <button class="stog" id="stog" type="button" aria-expanded="false" aria-controls="olist"><span>Projects</span><i aria-hidden="true">&#8249;</i></button>
+  <div class="olist" id="olist"></div>
+</nav>
 
-<script>
-{
-const AS="https://www.artstation.com/artwork/",PROF="https://www.artstation.com/clementineg";
-// key: [project, category, link (ArtStation id or full URL), hover sequence]
-const P={
- lighthouse:["The Lighthouse","env","wr1ZQ6","LS_Hover_Lighthouse"],
- eye:["Parallax Eye","tech","2LWLGa","LS_Hover_Eye"],
- curiosity:["Curiosity Cabinet","env","nJxNN4","LS_Hover_SM_Bell_anubis"],
- witch:["Witch's Workshop","env","2Lkgng","LS_Hover_Hat"],
- tevarua:["Tevarua","game","P4aWA3","LS_Hover_Clownfish"],
- foodtruck:["Food Truck","env","98ZGWv","LS_Hover_FoodTruck"],
- mimic:["Mimic Chest","env","8B5QWE","LS_Hover_Chest"],
- underwater:["Underwater Base","env","nJrwLE","LS_Hover_Pipes"],
- pagoda:["The Pagoda","env","EzyKR4","LS_Hover_Lampion"],
- market:["Desert Souk","env","4NBey4","LS_Hover_TeaPot"],
- kitchen:["Kitchen","env","WBNe9D","LS_Hover_Cocotte"],
- shoreline:["Shoreline Shader","tech","https://luminou.github.io/Shoreline_Shader/shorelineshadersummary.html","LS_Shoreline_Video"],
- data:["Data Tools","tech","https://luminou.github.io/Data_Projects/","LS_Hover_Snake"],
- archi:["Architectural Materials","tech","nd4Vz6","LS_Hover_SM_JarSmall"],
- organic:["Organic Materials","tech","yAQVLx","LS_Hover_SM_JarSmall2"],
- vfx:["Real-Time VFX","tech","QxaPaZ","LS_Hover_Book_VFX"],
- chara:["3D Characters","art","DL0kWn","LS_Hover_Cat"],
- games2d:["2D Games","art","0aEXGe","LS_Hover_Book_2DGames"],
- illus:["2D Art","art","LaR585","LS_Hover_Book_Illustrations"]
-};
-const X={grimoire:["Project index","All projects","LS_Hover_Grimoire",null],
- resume:["Resume","Open the resume","LS_Hover_Scroll","https://luminou.github.io/Resume/en.html"],
- contact:["Contact","c.garoche@gmail.com","LS_Hover_Crystal","mailto:c.garoche@gmail.com"]};
-const RET={LS_Hover_TeaPot:24};
-const SPECIAL=["grimoire","resume","contact"];  // not projects: violet outline and word
-// order of the word list: the three special objects, then the projects by grimoire category
-const ORDER=["grimoire","resume","contact","Games","tevarua","lighthouse","games2d","3D Environment","underwater","curiosity","market","pagoda","3D Dioramas","witch","foodtruck","mimic","kitchen","Textures","organic","archi","Characters","chara","illus","VFX and Tools Dev","eye","shoreline","vfx","data"];  // strings without an object are headings, as in the grimoire
-const LABEL={grimoire:"Project index",resume:"Resume",contact:"Contact",eye:"Eye Shader",vfx:"VFX"};  // names in the word list only (the grimoire and the tooltips keep their own)
-const LI={};
-const OSTART={LS_Hover_Book_VFX:8};  // one-shot videos that start a few frames in (the VFX book: fewer shakes, the poof comes sooner)
-const PLACE={underwater:{at:[1752,615],dir:"below"},vfx:{at:[948,566],dir:"center"},witch:"below-rest",market:"below-rest",games2d:"books",illus:"books"};  // where the tooltip sits, so it hides no animation  // the teapot goes straight back down from here, without reversing the pour
-const CATS={env:"Environments",game:"Games",tech:"Tech art & materials",art:"Characters & 2D"};
-const ZONES={"lighthouse":{"d":"M759 354 751 364 751 381 757 384 753 389 753 418 770 426 771 438 753 451 756 500 771 513 777 531 760 545 760 561 766 566 764 585 767 588 768 614 782 615 783 620 800 620 804 616 835 630 847 632 848 635 862 638 863 641 880 641 882 638 890 638 891 635 900 635 912 643 932 643 952 637 951 605 958 603 956 573 945 569 945 555 925 546 909 531 901 530 900 501 875 501 869 455 876 453 876 429 867 426 875 420 884 419 887 409 886 379 881 377 884 373 884 354 855 345 826 328 807 328 783 345Z","o":"M812 335 788 351 766 360 757 372 760 376 773 380 775 382 765 387 760 394 759 399 760 412 774 419 777 427 777 443 769 451 761 456 760 459 766 469 765 473 762 478 763 493 776 507 784 530 782 538 768 549 766 553 772 563 770 576 773 584 775 607 777 608 779 607 779 588 782 585 785 587 786 600 791 613 793 613 798 608 808 610 871 635 887 629 901 627 905 628 913 635 920 637 926 636 944 631 946 627 942 619 945 613 945 601 952 594 950 581 930 571 930 566 938 564 937 560 918 551 903 538 893 535 895 523 893 508 873 508 871 507 869 504 863 454 864 450 869 446 870 438 868 435 861 431 860 423 865 417 877 412 881 398 879 386 864 381 862 379 874 373 877 367 877 362 848 350 821 335Z","bb":[757,334,196,304],"v":"M814 337 790 353 775 360 768 362 760 372 763 375 778 379 779 381 778 385 769 387 762 396 761 399 762 410 774 415 777 418 779 424 779 434 780 422 784 422 786 425 785 438 783 439 780 438 779 446 769 455 762 459 767 463 768 467 768 475 764 479 764 491 778 505 786 528 785 539 769 553 774 560 774 572 772 576 775 581 776 605 777 606 778 604 777 583 778 582 781 581 786 583 787 584 788 600 791 604 792 611 795 605 811 608 815 611 827 614 829 615 834 617 836 619 847 621 850 624 855 625 857 627 861 627 864 629 869 629 872 632 873 629 872 620 873 617 876 616 878 617 881 630 882 627 882 615 884 614 887 615 888 625 890 627 891 625 890 614 892 612 895 611 897 613 898 624 905 623 912 631 917 634 923 635 943 629 943 626 941 624 939 619 936 617 935 613 937 610 940 611 942 613 943 612 943 598 950 594 948 582 928 574 928 563 930 562 936 563 916 553 901 540 890 537 889 533 893 523 891 510 870 510 867 508 864 492 860 449 861 447 867 445 861 444 861 440 867 438 867 437 865 436 862 437 860 436 858 421 861 416 873 410 875 408 879 400 878 389 876 387 858 382 856 379 858 376 871 373 876 363 846 352 819 337Z"},"eye":{"d":"M1435 237 1430 241 1424 394 1437 403 1455 407 1500 407 1515 403 1525 355 1529 243 1520 237 1500 234 1452 234Z","o":"M1442 243 1437 247 1435 257 1430 370 1431 388 1434 392 1443 397 1462 401 1492 401 1507 397 1511 392 1518 358 1523 267 1522 249 1520 246 1515 244 1491 240 1461 240Z","bb":[1430,240,94,162],"occ":"M1537 324 1531 324 1530 332 1527 334 1527 343 1525 348 1513 356 1503 371 1503 376 1505 377 1506 391 1509 397 1517 406 1523 408 1532 408 1538 380 1541 331Z M1435 314 1421 316 1411 334 1410 387 1412 387 1440 330 1440 324Z","v":"M1443 246 1439 248 1438 251 1435 316 1438 323 1438 328 1434 339 1432 382 1433 387 1436 390 1444 394 1468 399 1488 399 1506 395 1508 392 1506 380 1506 370 1516 354 1521 251 1517 247 1510 245 1484 242 1455 243Z"},"curiosity":{"d":"M1004 220 986 240 976 273 970 359 971 394 984 402 1014 407 1070 407 1109 399 1115 394 1115 361 1104 271 1091 237 1076 221 1057 213 1022 213Z","o":"M1014 224 1004 231 996 241 990 252 985 268 980 301 976 369 977 387 982 392 990 396 1024 401 1073 400 1091 397 1103 392 1108 387 1109 372 1102 304 1095 266 1086 246 1074 230 1065 224 1056 221 1048 219 1030 219Z","bb":[976,219,134,183],"v":"M1017 226 1005 234 998 242 993 252 987 268 984 285 982 309 983 367 982 370 978 376 980 386 984 390 994 394 1008 397 1031 399 1054 399 1076 397 1094 393 1101 390 1106 386 1107 376 1106 373 1102 366 1102 341 1099 300 1093 268 1084 247 1076 236 1070 231 1061 226 1053 223 1045 221 1033 221Z"},"witch":{"d":"M352 668 352 688 368 688 382 663 391 654 409 648 425 647 435 650 456 666 472 722 474 751 442 778 428 799 428 833 432 841 443 846 468 846 492 840 519 822 594 787 643 753 657 738 663 724 662 703 653 695 617 694 583 701 566 677 542 660 519 636 503 624 471 611 424 609 390 616 361 641Z","o":"M358 674 359 680 362 681 377 657 384 649 395 645 411 641 429 641 441 644 453 651 463 662 471 685 478 716 480 754 478 759 451 781 440 794 435 803 434 823 436 831 441 836 450 840 462 840 487 833 516 815 562 794 589 780 615 764 640 744 653 729 657 717 656 711 653 705 648 702 641 700 616 701 579 709 559 682 535 665 506 637 496 630 482 623 457 616 443 615 419 616 394 624 383 631 368 646 365 653Z","bb":[358,615,300,226],"v":"M360 677 361 679 374 655 382 647 402 640 419 638 432 639 440 641 454 648 464 659 473 683 480 715 483 756 480 761 466 771 452 784 441 797 437 804 436 809 436 822 438 830 443 835 452 838 464 837 485 831 512 814 560 792 601 770 624 754 641 739 651 727 655 716 653 710 650 706 645 703 639 702 618 703 582 712 577 711 557 684 533 667 506 640 495 632 480 625 463 619 444 617 420 618 399 624 390 629 375 642 369 649Z"},"tevarua":{"d":"M1476 492 1453 531 1447 554 1448 592 1454 610 1463 624 1484 643 1518 655 1567 654 1583 649 1604 636 1621 617 1632 589 1632 547 1613 499 1605 492 1591 487 1558 482 1505 483Z","o":"M1486 496 1478 503 1461 533 1456 545 1453 561 1453 576 1456 591 1461 605 1470 619 1481 630 1493 638 1508 645 1527 649 1553 649 1565 647 1582 640 1599 629 1608 620 1616 609 1622 595 1626 580 1626 556 1623 544 1606 504 1598 498 1585 493 1549 488 1512 489 1495 493Z","bb":[1453,488,174,162],"v":"M1492 496 1484 500 1481 504 1479 513 1470 525 1462 539 1456 558 1455 569 1456 582 1462 601 1469 613 1482 627 1497 637 1513 644 1529 647 1549 647 1562 645 1576 640 1593 630 1604 620 1615 605 1621 591 1624 577 1624 559 1621 545 1615 532 1606 518 1605 509 1604 506 1597 501 1586 497 1556 491 1539 490 1518 491Z"},"foodtruck":{"d":"M1297 735 1298 761 1292 770 1290 784 1283 789 1280 798 1280 809 1277 814 1279 845 1262 857 1261 894 1285 919 1291 919 1303 929 1319 929 1321 925 1334 922 1340 927 1359 927 1366 923 1368 915 1402 907 1410 911 1434 910 1438 899 1453 896 1457 885 1467 883 1470 854 1481 847 1481 828 1475 823 1478 773 1472 764 1466 761 1443 761 1420 745 1420 736 1414 727 1404 723 1316 723Z","o":"M1307 738 1304 742 1303 749 1304 753 1310 761 1300 773 1295 790 1290 795 1286 805 1283 823 1286 839 1285 849 1282 853 1270 862 1268 866 1268 888 1288 910 1310 922 1318 919 1335 915 1347 921 1353 921 1359 918 1363 910 1370 907 1406 899 1417 905 1427 904 1430 901 1433 894 1446 890 1451 880 1460 876 1460 872 1454 864 1461 861 1465 847 1473 841 1475 838 1474 834 1469 828 1468 824 1469 796 1472 781 1465 770 1458 767 1439 767 1432 764 1416 753 1413 742 1409 735 1405 731 1400 730 1325 729 1319 731Z","bb":[1267,729,209,195],"v":"M1308 740 1305 744 1305 749 1307 753 1313 757 1314 763 1308 766 1303 773 1300 778 1297 793 1291 798 1286 823 1286 830 1289 836 1286 853 1271 864 1270 867 1270 886 1283 898 1285 903 1291 909 1294 911 1299 912 1310 920 1314 917 1337 912 1340 913 1347 918 1351 919 1357 916 1360 908 1367 905 1409 896 1418 903 1425 902 1428 899 1430 892 1444 888 1446 886 1448 878 1458 874 1451 867 1452 859 1453 858 1456 857 1459 860 1463 845 1473 838 1472 835 1467 831 1466 828 1467 793 1470 782 1463 772 1456 769 1436 769 1412 754 1411 751 1411 743 1405 734 1400 732 1393 731 1384 732 1326 731Z"},"mimic":{"d":"M1860 794 1847 790 1816 791 1787 806 1767 808 1745 824 1723 825 1712 828 1700 836 1678 836 1659 842 1645 859 1639 883 1639 914 1644 954 1642 990 1651 991 1670 1000 1686 1015 1694 1032 1693 1054 1724 1079 1740 1079 1812 1047 1885 1022 1885 981 1900 923 1900 903 1894 900 1894 881 1903 876 1903 859 1897 837 1888 820 1873 803Z","o":"M1854 800 1839 796 1821 798 1808 803 1794 811 1781 812 1771 815 1751 829 1726 832 1718 835 1705 842 1685 842 1669 847 1659 854 1652 865 1647 877 1645 893 1650 952 1649 982 1651 1030 1729 1072 1733 1073 1741 1070 1803 1043 1874 1018 1878 1015 1879 976 1894 914 1893 909 1888 904 1887 878 1888 875 1895 870 1897 866 1891 844 1881 826 1870 812Z","bb":[1645,796,253,278],"v":"M1853 803 1845 799 1837 798 1829 798 1810 805 1795 814 1783 814 1774 817 1751 833 1739 832 1727 834 1719 837 1708 844 1687 844 1672 848 1666 851 1661 856 1653 867 1649 879 1647 894 1647 904 1652 948 1652 967 1650 981 1660 984 1651 1030 1730 1070 1733 1070 1804 1039 1876 1014 1877 974 1880 957 1892 913 1891 911 1886 907 1886 890 1884 876 1886 872 1893 869 1894 867 1889 845 1880 828 1867 813Z","occ":"M1583 1000 1595 988 1612 981 1632 978 1652 979 1670 984 1686 993 1698 1006 1703 1021 1702 1037 1695 1051 1682 1062 1664 1070 1643 1075 1620 1076 1598 1072 1584 1064 1580 1050Z"},"underwater":{"d":"M1714 509 1710 513 1710 531 1700 535 1696 540 1695 569 1701 577 1693 577 1690 569 1660 567 1654 574 1643 574 1643 591 1648 596 1640 597 1634 603 1635 621 1662 649 1669 650 1672 654 1688 654 1694 649 1695 668 1792 680 1795 688 1805 690 1826 689 1833 696 1830 711 1830 728 1835 735 1833 771 1843 777 1862 797 1865 806 1864 825 1877 843 1884 861 1911 862 1924 857 1935 845 1938 821 1937 802 1932 795 1922 789 1928 745 1937 737 1939 706 1931 698 1928 667 1918 644 1905 627 1888 612 1869 602 1842 595 1838 586 1807 585 1804 590 1792 588 1793 582 1801 576 1802 544 1793 537 1794 517 1788 511 1758 505 1733 505Z","o":"M1721 515 1717 519 1716 525 1723 536 1707 541 1702 547 1701 561 1707 572 1706 583 1703 585 1689 583 1683 576 1671 573 1666 574 1659 579 1651 581 1650 584 1652 588 1661 591 1661 599 1657 603 1646 605 1641 610 1642 616 1647 622 1667 642 1679 647 1690 641 1690 632 1692 629 1696 627 1699 628 1705 646 1701 654 1701 660 1703 662 1795 674 1798 676 1801 681 1807 683 1817 684 1824 679 1832 683 1838 690 1841 697 1836 719 1842 733 1839 757 1840 765 1853 775 1868 792 1872 810 1871 819 1883 838 1890 853 1903 856 1917 851 1928 840 1932 813 1930 808 1927 802 1917 795 1915 791 1922 742 1930 731 1933 715 1931 710 1926 703 1922 674 1912 651 1899 634 1882 618 1863 608 1837 601 1831 593 1815 591 1810 596 1806 597 1786 593 1786 579 1794 569 1796 555 1793 547 1779 540 1787 529 1787 523 1784 519 1770 514 1749 511 1730 512Z","bb":[1640,511,294,346],"occ":"M1816 734 1816 740 1819 745 1820 785 1831 793 1848 812 1851 824 1851 839 1862 856 1870 873 1885 876 1896 871 1897 865 1891 843 1882 826 1876 819 1876 806 1871 787 1853 768 1833 756 1828 751 1819 735Z M1646 554 1637 560 1631 561 1630 583 1621 590 1622 636 1647 662 1653 664 1654 661 1659 667 1680 667 1681 680 1687 683 1694 683 1694 676 1690 668 1693 663 1703 662 1705 654 1711 651 1711 645 1705 634 1704 623 1698 622 1695 624 1689 624 1687 626 1686 639 1681 640 1680 642 1672 640 1658 625 1649 619 1645 612 1649 608 1662 607 1665 602 1665 586 1657 586 1651 579 1654 575 1662 574 1662 565 1659 559 1666 557 1667 553Z","v":"M1723 517 1719 521 1718 525 1722 530 1730 533 1730 538 1709 543 1706 545 1704 549 1703 561 1710 571 1708 586 1702 587 1686 585 1682 578 1668 576 1662 581 1652 583 1655 587 1663 588 1664 593 1662 603 1660 605 1655 607 1648 606 1643 611 1643 613 1648 621 1658 628 1669 640 1680 645 1683 642 1688 640 1688 630 1690 626 1702 625 1708 646 1707 650 1703 654 1703 658 1704 660 1799 672 1803 679 1814 682 1817 681 1822 677 1828 677 1833 680 1841 688 1845 697 1844 700 1840 707 1839 719 1840 723 1844 730 1841 758 1842 763 1853 771 1866 784 1870 790 1875 809 1873 818 1885 836 1893 852 1903 853 1915 849 1926 838 1929 822 1929 813 1928 809 1924 803 1914 797 1913 791 1920 738 1928 730 1930 715 1930 712 1923 705 1920 676 1910 653 1897 635 1880 620 1861 610 1834 602 1829 594 1816 593 1812 598 1809 599 1793 598 1784 596 1784 577 1785 574 1792 568 1794 555 1793 551 1789 548 1774 542 1772 540 1773 536 1781 533 1784 530 1785 525 1782 521 1767 515 1748 513 1732 514Z"},"pagoda":{"d":"M1380 397 1371 404 1368 437 1353 453 1347 473 1345 560 1348 579 1352 588 1358 592 1377 592 1378 575 1391 565 1397 542 1401 564 1414 576 1416 607 1421 612 1438 612 1440 605 1449 597 1449 587 1456 586 1462 566 1465 526 1463 467 1458 453 1445 439 1445 412 1439 399 1428 396Z","o":"M1388 403 1382 406 1377 411 1373 442 1360 459 1354 476 1351 498 1351 547 1354 571 1359 582 1366 586 1371 584 1372 570 1384 559 1389 540 1396 525 1398 524 1405 540 1408 559 1419 571 1421 598 1426 604 1431 606 1442 591 1444 582 1451 577 1455 562 1459 515 1459 496 1456 473 1451 459 1440 444 1438 432 1439 419 1436 410 1434 406 1429 404 1419 402Z","bb":[1351,402,109,205],"occ":"M1479 512 1477 512 1468 522 1459 538 1454 555 1454 564 1452 564 1451 560 1440 560 1438 562 1440 589 1438 595 1430 602 1423 593 1424 567 1420 563 1416 562 1410 554 1409 539 1404 529 1407 528 1407 522 1402 520 1401 517 1394 517 1392 520 1387 522 1387 527 1390 529 1385 536 1382 555 1377 561 1371 563 1368 566 1368 570 1365 572 1365 576 1367 579 1355 579 1340 586 1334 587 1334 592 1339 602 1344 605 1346 598 1353 591 1357 591 1362 594 1363 598 1356 604 1356 606 1387 606 1391 604 1392 590 1395 587 1399 591 1401 618 1406 624 1410 626 1442 626 1449 618 1453 608 1454 591 1448 575 1452 566 1454 574 1454 584 1461 605 1463 606 1464 602 1472 595 1476 576 1479 540Z","v":"M1389 405 1384 407 1380 412 1377 425 1376 444 1361 461 1356 477 1353 500 1353 550 1356 570 1360 580 1366 583 1369 583 1370 580 1368 575 1370 568 1373 564 1379 562 1383 557 1386 538 1392 529 1392 522 1395 520 1399 520 1404 524 1402 529 1407 537 1410 557 1414 563 1421 568 1422 594 1425 600 1430 603 1432 602 1433 596 1441 588 1440 564 1443 561 1449 562 1450 565 1447 573 1448 577 1451 571 1454 557 1457 515 1457 497 1455 476 1450 461 1437 446 1436 434 1437 421 1433 409 1427 405 1418 404 1396 404Z"},"market":{"d":"M1388 511 1381 516 1376 549 1362 560 1358 573 1349 573 1324 584 1324 602 1329 603 1330 619 1343 640 1344 655 1355 655 1377 664 1412 664 1437 654 1446 642 1447 633 1457 620 1460 608 1458 555 1432 556 1431 590 1430 561 1416 548 1413 516 1407 511Z","o":"M1397 517 1388 522 1382 554 1378 560 1370 565 1364 577 1335 587 1332 589 1330 593 1335 599 1337 614 1348 634 1351 648 1358 648 1371 654 1385 658 1403 658 1412 656 1423 653 1432 647 1438 639 1442 627 1450 615 1454 600 1453 590 1449 575 1452 563 1448 560 1441 561 1439 563 1440 587 1437 595 1431 600 1426 597 1423 590 1423 568 1414 560 1411 554 1406 522 1400 518Z","bb":[1330,517,125,142],"v":"M1398 519 1390 524 1392 530 1387 538 1384 557 1380 562 1373 565 1371 568 1368 574 1371 579 1370 583 1367 584 1361 581 1357 581 1337 589 1332 593 1336 595 1338 611 1351 632 1352 646 1355 644 1358 644 1371 652 1387 656 1402 656 1413 654 1422 650 1430 645 1437 636 1440 625 1448 613 1452 598 1451 588 1446 575 1449 563 1445 562 1442 563 1440 565 1442 588 1440 597 1435 602 1431 604 1427 603 1423 599 1421 593 1422 570 1419 566 1413 563 1409 557 1407 541 1402 530 1404 524Z"},"kitchen":{"d":"M1037 758 1033 766 1033 790 1038 798 1038 806 1026 812 1026 829 1042 836 1043 876 1053 893 1065 900 1088 907 1147 909 1182 901 1202 887 1208 872 1208 819 1211 812 1211 795 1215 789 1215 775 1218 772 1218 756 1206 750 1204 736 1177 726 1157 727 1156 734 1147 734 1146 727 1141 724 1113 722 1101 727 1100 736 1062 743Z","o":"M1049 759 1042 766 1039 774 1040 784 1044 795 1044 810 1042 813 1034 818 1032 821 1034 824 1045 828 1047 831 1050 871 1053 879 1059 886 1073 894 1094 901 1112 903 1137 903 1159 900 1174 895 1187 889 1195 882 1200 874 1202 865 1202 816 1205 805 1205 791 1209 782 1209 771 1211 764 1210 761 1201 756 1200 746 1198 743 1169 732 1164 734 1161 740 1143 740 1136 731 1121 728 1109 732 1105 741 1070 749 1059 753Z","bb":[1032,728,181,176],"v":"M1123 730 1110 735 1108 743 1085 747 1070 751 1055 758 1045 766 1041 774 1041 779 1042 785 1046 791 1047 813 1045 815 1036 819 1035 821 1048 827 1050 829 1051 867 1054 876 1061 885 1073 892 1096 899 1113 901 1137 901 1158 898 1175 892 1188 885 1196 875 1200 862 1200 813 1203 803 1203 788 1207 780 1206 768 1209 764 1208 763 1199 759 1197 746 1192 742 1169 735 1166 736 1165 741 1163 743 1140 742 1139 741 1138 736 1136 734Z"},"shoreline":{"d":"M1148 419 1122 419 1003 431 1008 543 1040 578 1063 578 1134 556 1150 538 1152 473Z","o":"M1141 426 1131 425 1018 435 1010 438 1009 455 1014 534 1020 544 1045 570 1050 572 1058 571 1127 550 1132 547 1143 532 1146 525 1146 484 1144 433Z","bb":[1009,425,138,148],"occ":"M993 534 994 554 999 563 1025 590 1029 592 1046 592 1049 586 1049 548 1047 544 1039 539 1024 535Z M1166 502 1162 500 1151 500 1147 502 1147 509 1144 511 1143 525 1132 533 1126 544 1113 538 1084 534 1071 529 1066 529 1066 534 1076 552 1071 553 1056 551 1056 556 1058 559 1053 560 1053 566 1056 571 1051 572 1050 592 1079 591 1142 572 1151 568 1162 554 1166 546Z","v":"M1140 428 1125 428 1024 437 1012 439 1011 445 1016 534 1018 536 1037 540 1045 545 1048 551 1049 569 1053 570 1056 568 1057 563 1060 561 1059 556 1060 554 1078 553 1070 537 1071 533 1074 532 1083 535 1110 539 1127 546 1134 534 1143 527 1144 499 1142 437Z"},"data":{"d":"M765 872 787 872 798 882 813 888 860 889 877 881 888 869 935 870 940 856 957 868 985 867 993 860 999 840 1001 800 998 785 990 772 977 763 961 759 927 760 905 775 888 808 875 804 863 785 888 780 887 756 868 745 828 745 819 755 819 786 827 805 790 817 766 844Z","o":"M771 862 773 866 793 867 805 876 814 881 829 883 848 883 863 880 884 863 928 863 934 851 940 847 944 848 953 856 962 861 969 862 977 861 986 855 991 842 995 813 992 792 984 778 972 770 953 765 934 766 923 771 912 780 903 794 894 816 890 817 869 809 863 799 850 782 847 775 849 773 868 778 878 776 881 774 883 770 880 762 872 756 862 752 834 752 829 755 826 761 825 777 829 792 837 806 837 810 833 812 806 819 795 824 774 847 772 852Z","bb":[771,751,225,133],"v":"M773 862 774 864 795 864 806 874 816 879 830 881 849 881 857 880 866 875 881 861 926 862 928 860 932 848 941 842 944 843 955 855 963 859 968 860 976 859 984 853 989 842 993 813 990 793 986 785 981 779 970 772 960 768 951 767 935 768 926 772 915 781 904 797 895 819 893 820 889 820 875 813 867 812 862 801 847 783 842 771 843 768 846 767 853 771 868 775 874 775 878 773 880 771 881 768 879 764 870 758 860 753 836 753 831 757 827 763 827 776 832 791 841 808 841 812 811 820 798 825 778 847 774 853Z"},"archi":{"d":"M1109 285 1107 356 1110 393 1118 398 1135 401 1177 401 1200 396 1206 388 1205 286 1196 281 1183 279 1131 279Z","o":"M1116 291 1114 294 1113 304 1114 379 1117 387 1126 392 1145 395 1179 394 1195 389 1199 384 1200 378 1200 305 1197 291 1189 287 1171 285 1139 285 1124 288Z","bb":[1113,285,88,111],"v":"M1117 293 1116 296 1115 314 1116 321 1116 376 1119 386 1124 389 1131 391 1151 393 1174 392 1185 390 1194 386 1196 383 1198 376 1198 313 1197 296 1196 293 1190 290 1179 288 1147 287 1128 289Z"},"organic":{"d":"M1202 278 1199 281 1200 386 1208 392 1217 394 1269 394 1291 389 1296 382 1296 281 1288 276 1269 273 1226 273Z","o":"M1208 285 1206 288 1205 374 1207 381 1215 386 1229 388 1261 388 1276 386 1286 382 1290 374 1291 346 1291 293 1289 286 1279 282 1258 279 1224 280Z","bb":[1205,279,87,110],"occ":"M1273 329 1272 335 1276 340 1270 347 1268 352 1268 359 1279 363 1290 363 1296 371 1303 371 1311 365 1311 339 1307 339 1307 334 1304 328 1300 324 1291 324 1288 326 1281 326Z","v":"M1209 287 1207 292 1207 371 1209 379 1216 383 1231 386 1265 385 1276 383 1284 380 1288 373 1288 363 1273 359 1271 357 1270 354 1272 348 1277 341 1275 335 1276 331 1279 328 1287 327 1289 324 1288 300 1289 293 1287 288 1278 284 1253 281 1228 282 1216 284Z"},"vfx":{"d":"M973 232 922 235 905 254 907 301 915 360 922 394 926 399 961 400 975 397 990 373 990 350Z","o":"M965 238 956 238 928 242 914 256 911 262 914 303 922 355 929 389 931 392 936 394 953 394 969 390 974 384 984 366 984 357 968 240Z","bb":[911,238,74,157],"occ":"M990 251 985 266 981 291 981 368 976 373 976 384 977 388 981 392 991 396 998 397 1004 386 1004 334 992 251Z","v":"M964 240 960 241 955 245 946 247 938 247 934 243 930 244 916 258 914 262 918 295 917 306 922 322 924 337 923 342 923 348 928 364 931 388 933 390 941 392 956 391 968 388 982 364 966 242Z"},"games2d":{"d":"M837 209 814 228 814 267 824 336 846 398 852 401 879 401 887 398 891 392 890 236 885 207Z","o":"M875 213 842 216 823 231 820 238 820 260 829 324 834 344 851 389 854 393 861 395 872 395 879 393 883 389 885 383 884 245 880 217 878 214Z","bb":[820,213,66,183],"occ":"M899 239 889 239 872 256 872 267 870 268 872 289 874 290 880 360 879 361 870 359 849 351 820 334 813 334 808 338 814 365 832 411 836 414 868 415 875 413 877 410 878 415 882 415 882 410 878 409 881 403 880 385 858 379 873 375 878 367 880 381 882 383 884 392 905 393 904 243 900 243Z","v":"M876 215 873 216 867 220 861 222 851 222 848 218 845 217 822 237 824 249 823 256 825 274 828 278 831 301 830 312 832 326 835 330 838 347 842 350 873 361 876 363 874 370 871 373 852 378 855 390 857 391 864 393 873 392 879 389 883 383 880 371 881 352 876 296 872 281 873 259 882 249 878 217Z"},"illus":{"d":"M883 233 866 250 864 259 864 285 875 392 881 399 928 398 937 386 936 232Z","o":"M928 238 890 240 876 252 872 259 870 276 879 376 883 389 887 392 920 392 925 389 930 380 929 240Z","bb":[870,238,62,156],"occ":"M858 380 859 397 863 409 867 412 875 412 877 410 878 412 882 412 882 410 878 409 881 403 880 385Z M855 353 857 378 868 377 873 375 878 367 878 360 870 359Z M928 241 911 260 916 295 914 298 916 315 920 323 922 337 920 339 923 360 925 361 929 391 938 394 950 394 949 244 939 245 937 241Z","v":"M927 240 922 241 917 244 899 245 896 241 892 241 874 259 874 268 872 271 873 282 877 295 882 352 881 371 885 388 887 390 893 391 909 391 919 390 923 387 928 378 927 364 922 348 923 337 921 322 916 306 917 295 913 265 914 259 927 244 928 241Z"},"chara":{"d":"M1080 1014 1080 1045 1084 1060 1110 1084 1126 1094 1135 1096 1165 1095 1182 1090 1196 1081 1201 1074 1222 1084 1245 1088 1283 1088 1297 1085 1329 1068 1340 1055 1346 1038 1342 990 1329 965 1313 950 1289 936 1256 930 1190 930 1168 934 1135 953 1105 984 1094 985Z","o":"M1086 1021 1087 1043 1090 1052 1094 1059 1106 1070 1133 1088 1143 1090 1159 1089 1177 1083 1186 1078 1195 1069 1199 1067 1205 1068 1228 1078 1252 1082 1275 1082 1292 1078 1313 1068 1327 1058 1335 1046 1340 1029 1337 1002 1333 989 1327 977 1317 965 1299 951 1283 942 1266 938 1246 936 1186 937 1175 940 1162 946 1136 963 1112 988 1100 992 1089 1010Z","bb":[1086,936,255,155],"v":"M1088 1023 1088 1035 1092 1051 1096 1057 1107 1068 1118 1076 1135 1086 1143 1087 1156 1087 1175 1081 1183 1077 1193 1066 1196 1065 1206 1065 1220 1072 1230 1076 1254 1080 1273 1080 1289 1077 1304 1070 1324 1057 1333 1045 1338 1029 1335 1004 1331 989 1324 977 1313 965 1294 951 1281 944 1264 940 1245 938 1201 938 1187 939 1176 942 1163 949 1137 966 1114 991 1102 993 1099 1001 1091 1012Z"},"grimoire":{"d":"M1050 545 1045 566 1045 583 1038 592 1038 611 1065 665 1117 665 1159 660 1213 662 1251 654 1328 649 1328 633 1322 625 1324 595 1321 592 1321 585 1315 574 1276 527 1258 527 1243 532 1216 535 1190 547 1167 566 1146 546 1128 536 1077 523 1060 523 1060 540 1063 544Z","o":"M1044 600 1045 607 1070 657 1074 659 1108 659 1157 654 1204 656 1246 648 1318 645 1322 642 1316 628 1318 605 1313 589 1308 580 1273 537 1268 533 1249 538 1226 540 1216 544 1193 555 1166 577 1141 553 1125 544 1112 538 1068 529 1067 533 1074 551 1072 552 1059 551 1057 553 1056 558 1053 562 1054 570 1051 575 1050 589Z","bb":[1044,529,279,131],"v":"M1046 601 1069 651 1072 656 1075 657 1107 657 1154 652 1181 652 1203 654 1212 651 1244 646 1269 644 1317 643 1319 641 1313 630 1316 606 1312 598 1312 591 1306 581 1270 537 1267 535 1250 540 1240 540 1228 542 1211 549 1192 559 1169 580 1166 581 1163 580 1145 560 1137 554 1126 547 1111 540 1083 536 1069 532 1077 548 1078 553 1077 554 1074 555 1059 554 1060 560 1055 563 1058 572 1053 575 1053 591 1050 597Z"},"resume":{"d":"M1059 1133 1054 1124 1039 1123 1039 1114 1034 1106 1015 1106 864 1154 862 1180 866 1189 886 1210 905 1210 1059 1156Z","o":"M1052 1139 1050 1133 1047 1131 1035 1131 1030 1115 1027 1113 1022 1112 871 1160 868 1163 868 1173 873 1183 887 1199 892 1203 898 1204 1049 1152 1053 1148Z","bb":[868,1112,186,93],"v":"M1051 1142 1049 1136 1046 1133 1035 1135 1032 1134 1030 1119 1027 1115 1024 1114 873 1162 870 1164 870 1171 875 1182 892 1200 896 1202 1048 1150 1051 1147Z"},"contact":{"d":"M1441 308 1422 308 1415 310 1412 315 1405 288 1387 287 1378 301 1374 314 1351 315 1347 326 1345 374 1354 401 1408 402 1417 395 1446 336 1446 318Z","o":"M1436 316 1430 314 1421 317 1410 336 1407 337 1405 334 1403 307 1399 296 1395 293 1392 295 1386 304 1379 322 1374 322 1363 319 1358 321 1353 333 1354 352 1351 365 1361 394 1366 396 1399 396 1404 394 1410 390 1439 331 1439 324Z","bb":[1351,293,90,104],"v":"M1434 317 1431 316 1423 319 1412 339 1409 341 1405 340 1403 337 1402 311 1397 297 1395 296 1387 308 1382 324 1380 326 1377 327 1363 321 1360 322 1357 328 1355 335 1356 353 1353 365 1362 393 1366 394 1388 393 1398 394 1401 393 1408 388 1437 329 1437 325Z"}};
-const touch=matchMedia("(hover:none)").matches;
-const VW=()=>document.documentElement.clientWidth,VH=()=>document.documentElement.clientHeight,PORT=matchMedia("(orientation:portrait) and (max-width:700px)");
-const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
-function setHint(){}
-const link=k=>{if(X[k])return X[k][3];const h=P[k][2];return !h?PROF:h.startsWith("http")?h:AS+h};
-const action=k=>{if(X[k])return X[k][1];const h=P[k][2];return "Open the project"};
+<div class="book" id="book" role="dialog" aria-label="Project grimoire">
+  <div class="bk">
+    <img src="book.webp" alt="">
+    <div id="tabs"></div>
+    <img id="paper" src="book.webp" alt="">
+    <canvas id="gl"></canvas>
+    <i class="snap" id="snL"></i><i class="snap" id="snR"></i>
+  </div>
+  <div class="bhint caps">Swipe to see the other page</div>
+  <button class="close caps" id="bclose">Close the grimoire</button>
+</div>
 
-const stage=$("stage"),OV={},OL={},Z={},SH={},OCC={};
-let MAN={};
-function makeOv(k,seq){const m=MAN[seq];if(!m)return null;
- const d=document.createElement("div");d.className="ov";
- Object.assign(d.style,{left:m.x/24+"%",top:m.y/16+"%",width:m.w/24+"%",height:m.h/16+"%"});
- if(m.mask){d.style.webkitMaskImage=d.style.maskImage=`url(${m.mask})`}if(m.w>=2400)d.classList.add("full");
- const o={k,m,el:d,want:false,t0:(OSTART[seq]||0)/24};
- if(m.type!=="S"){const v=document.createElement("video");v.muted=true;v.loop=m.type==="L";v.playsInline=true;v.preload="auto";v.setAttribute("muted","");v.src=m.file;d.appendChild(v);o.v=v;
-  if(m.type==="O")v.addEventListener("ended",()=>{o.playing=false;d.classList.remove("on");d.style.opacity="";setOutl(o,0);setTimeout(()=>{if(!o.playing)v.currentTime=0},260)})}
- else{const c=document.createElement("canvas");c.width=m.tw;c.height=m.th;d.appendChild(c);o.c=c;o.ctx=c.getContext("2d");o.i=0;o.ret=RET[seq];o.img=new Image();o.img.decoding="async";o.img.src=m.file;o.img.onload=()=>draw(o)}
- stage.insertBefore(d,$("lines"));return o}
-function setOutl(o,i){const anim=o.m.outl&&i>0,d=anim?o.m.outl[i]:ZONES[o.k].o;if(o.ld!==d){OL[o.k].setAttribute("d",d);o.ld=d}
- const oc=anim&&o.m.occ?o.m.occ[i]:(ZONES[o.k].occ||"");if(o.lo!==oc){OCC[o.k].setAttribute("d",oc);o.lo=oc}}
-function blit(o,i,a){const m=o.m,r=Math.floor(i/m.cols),q=i%m.cols;o.ctx.globalAlpha=a;o.ctx.drawImage(o.img,q*m.tw,r*m.th,m.tw,m.th,0,0,m.tw,m.th);o.ctx.globalAlpha=1}
-function draw(o){if(!o.img.complete||!o.img.naturalWidth)return;blit(o,o.i,1);setOutl(o,o.i)}
-// state changes play frame by frame: forward while hovered, backward after
-let last=0;function tick(t){requestAnimationFrame(tick);if(t-last<1000/24-2)return;last=t;
- for(const o of Object.values(OV)){if(!o||!o.c)continue;const tgt=o.want?o.m.n-1:0;
-  if(o.xf!=null&&o.want){o.i=o.from;o.xf=null;draw(o)}
-  if(!o.want&&o.ret!=null&&o.i>o.ret){  // quick crossfade to the upright pose, then straight down
-   if(o.xf==null){o.xf=0;o.from=o.i;setOutl(o,o.ret)}
-   o.xf++;if(o.img.complete){blit(o,o.from,1);blit(o,o.ret,o.xf/5)}
-   if(o.xf>=5){o.i=o.ret;o.xf=null;draw(o)}
-  }else if(o.i!==tgt){o.i+=o.i<tgt?1:-1;draw(o)}
-  o.el.classList.toggle("on",o.want||o.i>0)}
- for(const o of Object.values(OV)){if(!o||!o.v||o.m.type!=="O"||!o.playing)continue;const f=o.v.currentTime*24;o.el.style.opacity=String(Math.max(0,Math.min(1,(o.m.n-1-f)/12)))}
- for(const o of Object.values(OV)){if(!o||!o.v||!o.m.outl)continue;
-  setOutl(o,(o.want||o.playing)?Math.floor(o.v.currentTime*24)%o.m.n:0)}}
-function startOv(k){const o=OV[k];if(!o)return;o.want=true;
- if(o.m.type==="O"){if(!o.playing){o.playing=true;o.v.currentTime=o.t0;const p=o.v.play();if(p)p.catch(()=>{});o.el.classList.add("on")}return}
- if(o.v){o.v.currentTime=0;const p=o.v.play();if(p)p.catch(()=>{});o.el.classList.add("on")}}
-function stopOv(k){const o=OV[k];if(!o)return;o.want=false;if(o.m.type==="O")return;if(o.v){o.el.classList.remove("on");setTimeout(()=>{if(!o.want)o.v.pause()},250)}}
-
-const tip=$("tip");let cur=null,armed=null;
-function showTip(k){const t=tip.children,th=!!P[k];
- tip.classList.toggle("th",th);if(th){const u=`thumbs/${k}.webp`;if(t[0].getAttribute("src")!==u)t[0].src=u;t[0].alt=P[k][0]}
- t[1].textContent=X[k]?X[k][0]:P[k][0];t[2].textContent=touch?"Tap again to open":action(k);
- let r=OL[k].getBoundingClientRect();const o=OV[k];
- if(o&&o.m.outl){if(!o.bb){let a=[1e9,1e9,-1e9,-1e9];for(const d of o.m.outl){const v=d.match(/-?\d+/g)||[];for(let i=0;i<v.length;i+=2){a[0]=Math.min(a[0],+v[i]);a[1]=Math.min(a[1],+v[i+1]);a[2]=Math.max(a[2],+v[i]);a[3]=Math.max(a[3],+v[i+1])}}o.bb=a}
-  const s=stage.getBoundingClientRect(),f=s.width/2400;r={left:s.left+o.bb[0]*f,top:s.top+o.bb[1]*f,width:(o.bb[2]-o.bb[0])*f,height:(o.bb[3]-o.bb[1])*f,right:s.left+o.bb[2]*f,bottom:s.top+o.bb[3]*f}}
- let pl=PLACE[k];if(pl==="below-rest"){r=OL[k].getBoundingClientRect()}
- if(pl&&typeof pl==="object"){const s=stage.getBoundingClientRect(),f=s.width/2400,px=s.left+pl.at[0]*f,py=s.top+pl.at[1]*f;r={left:px,right:px,width:0,height:0,top:py,bottom:py};pl=pl.dir}
- if(pl==="books"){const s=stage.getBoundingClientRect();pl=(s.top+211*s.width/2400-(VW()<=640||VH()<=560?150:190)>60)?"above":"below"}  // both shelf books always on the same side
- let y=r.top,x=r.left+r.width/2,below=false,side=null;
- if(pl==="left"||pl==="right"){side=pl;y=r.top+r.height/2;x=pl==="left"?r.left-12:r.right+12}
- else if(pl==="below"||pl==="below-rest"){y=r.bottom;below=true}
- else if(pl!=="above"&&y<(th?(VW()<=640||VH()<=560?175:212):120)){y=r.bottom;below=true}
- tip.classList.toggle("below",below);tip.classList.toggle("left",side==="left");tip.classList.toggle("right",side==="right");tip.classList.toggle("mid",pl==="center");if(pl==="center")y=r.top;
- tip.style.left=(side?x:Math.min(VW()-130,Math.max(130,x)))+"px";tip.style.top=y+"px";tip.classList.add("show");
- const vv=window.visualViewport;if(vv){const q=tip.getBoundingClientRect(),L=vv.offsetLeft+8,T=vv.offsetTop+8,R=vv.offsetLeft+vv.width-8,B=vv.offsetTop+vv.height-8;
-  const dx=q.left<L?L-q.left:q.right>R?R-q.right:0,dy=q.top<T?T-q.top:q.bottom>B?B-q.bottom:0;
-  if(dx||dy){tip.style.left=parseFloat(tip.style.left)+dx+"px";tip.style.top=parseFloat(tip.style.top)+dy+"px"}}}
-function cut(k){const o=OV[k];if(!o)return;o.want=false;o.playing=false;const full=o.m.w>=2400;if(!full)o.el.classList.add("cut");o.el.classList.remove("on");o.el.style.opacity="";
- if(full&&o.v){setTimeout(()=>{if(!o.playing&&!o.want){o.v.pause();o.v.currentTime=0}},260);return}
- if(o.v){o.v.pause();o.v.currentTime=0}else{o.i=0;o.xf=null;draw(o)}setOutl(o,0);requestAnimationFrame(()=>requestAnimationFrame(()=>o.el.classList.remove("cut")))}
-function enter(k){if(cur&&cur!==k)leave(cur);for(const q in OV)if(q!==k&&OV[q]&&(OV[q].i>0||OV[q].playing||OV[q].el.classList.contains("on")))cut(q);cur=k;$("lines").classList.add("hov");OL[k].classList.add("on");if(LI[k]){const w=LI[k],L=$("olist");w.classList.add("on");if(L.scrollHeight>L.clientHeight+1){const lr=L.getBoundingClientRect(),wr=w.getBoundingClientRect();if(wr.top<lr.top+20||wr.bottom>lr.bottom-20)L.scrollBy({top:wr.top-lr.top-L.clientHeight/2,behavior:"smooth"})}}startOv(k);showTip(k)}
-function leave(k){OL[k].classList.remove("on");if(LI[k])LI[k].classList.remove("on");stopOv(k);if(cur===k){cur=null;$("lines").classList.remove("hov");tip.classList.remove("show")}}
-
-function build(){
- for(const [k,z] of Object.entries(ZONES)){if(!P[k]&&!X[k])continue;
-  OV[k]=makeOv(k,P[k]?P[k][3]:X[k][2]);
-  const ol=document.createElementNS(NS,"path");ol.setAttribute("class",SPECIAL.includes(k)?"ol sp":"ol");ol.setAttribute("d",z.o);$("lines").appendChild(ol);OL[k]=ol;
-  {  // hide the parts of the outline that an object in front covers (from the Cryptomatte maps, frame by frame when the object moves)
-   const mk=document.createElementNS(NS,"mask");mk.id="m_"+k;mk.setAttribute("maskUnits","userSpaceOnUse");mk.setAttribute("x",0);mk.setAttribute("y",0);mk.setAttribute("width",2400);mk.setAttribute("height",1600);
-   mk.innerHTML=`<rect width="2400" height="1600" fill="#fff"/><path d="${z.occ||""}" fill="#000"/>`;$("lines").querySelector("defs").appendChild(mk);ol.setAttribute("mask",`url(#m_${k})`);OCC[k]=mk.lastChild}
-  const a=document.createElementNS(NS,"a"),u=link(k);
-  if(u){a.setAttribute("href",u);if(!u.startsWith("mailto")){a.setAttribute("target","_blank");a.setAttribute("rel","noopener")}}else a.setAttribute("tabindex","0");
-  const p=document.createElementNS(NS,"path");p.setAttribute("d",z.d);p.setAttribute("class","z");a.appendChild(p);
-  a.setAttribute("aria-label",(P[k]?P[k][0]:X[k][0])+", "+action(k));$("hit").appendChild(a);Z[k]=a;
-  if(!touch){a.addEventListener("mouseenter",()=>enter(k));a.addEventListener("mouseleave",()=>leave(k))}
-  a.addEventListener("click",e=>{e.stopPropagation();if(touch&&armed!==k){e.preventDefault();armed=k;enter(k);return}armed=null;if(k==="grimoire"){e.preventDefault();openBook()}});
-  a.addEventListener("focus",()=>enter(k));a.addEventListener("blur",()=>leave(k));
-  a.addEventListener("keydown",e=>{if(e.key==="Enter"&&k==="grimoire")openBook()})}
- buildList();for(const k in P){const i=new Image();i.src=`thumbs/${k}.webp`}  // thumbnails ready before the first hover
- requestAnimationFrame(tick)}
-// in portrait the scene scrolls sideways: bring the object into view when its word is tapped
-function reveal(k){if(!PORT.matches)return;const WR=document.querySelector(".wrap"),z=ZONES[k].bb,f=stage.offsetWidth/2400;WR.scrollTo({left:(z[0]+z[2]/2)*f-VW()/2,behavior:"smooth"})}
-function buildList(){const L=$("olist"),SD=$("side"),TG=$("stog"),phone=matchMedia("(max-width:700px)");
- const setOpen=o=>{SD.classList.toggle("open",o);TG.setAttribute("aria-expanded",o)};
- let saved=null;try{saved=localStorage.getItem("labSide")}catch(e){}
- setOpen(!phone.matches&&(saved?saved==="1":VW()>=1100));  // computer: open on a wide screen (or as the visitor left it); phone: closed
- TG.addEventListener("click",e=>{e.stopPropagation();const o=!SD.classList.contains("open");setOpen(o);if(!phone.matches)try{localStorage.setItem("labSide",o?"1":"0")}catch(e){}});
- document.addEventListener("click",e=>{if(phone.matches&&SD.classList.contains("open")&&!SD.contains(e.target))setOpen(false)});
- phone.addEventListener("change",()=>setOpen(!phone.matches&&VW()>=1100));
- for(const k of ORDER){if(!P[k]&&!LABEL[k]){const h=document.createElement("div");h.className="olh";h.textContent=k;L.appendChild(h);continue}if(!ZONES[k]||!Z[k])continue;
-  const a=document.createElement("a"),u=link(k);a.textContent=LABEL[k]||P[k][0];if(SPECIAL.includes(k))a.className="sp";
-  if(u){a.href=u;if(!u.startsWith("mailto")){a.target="_blank";a.rel="noopener"}}else{a.href="#"}
-  if(!touch){a.addEventListener("mouseenter",()=>enter(k));a.addEventListener("mouseleave",()=>leave(k))}
-  a.addEventListener("focus",()=>enter(k));a.addEventListener("blur",()=>{if(!(touch&&armed===k))leave(k)});  // the sheet closing must not unselect the object just tapped
-  // touch: the first tap shows the object in the scene (the sheet closes), a tap on the object then opens it
-  a.addEventListener("click",e=>{e.stopPropagation();if(touch&&armed!==k){e.preventDefault();if(phone.matches)setOpen(false);armed=k;enter(k);reveal(k);return}armed=null;if(k==="grimoire"){e.preventDefault();openBook()}});
-  L.appendChild(a);LI[k]=a}}
-// around the scene, its outermost pixels are stretched and softened so the edges melt into the screen
-const AIM=new Image();AIM.src="base_1200.webp";
-function drawAmb(){const c=$("amb"),im=AIM;if(!im.complete||!im.naturalWidth)return;
- const k=.25,W=Math.ceil(VW()*k),H=Math.ceil(VH()*k);c.width=W;c.height=H;const x=c.getContext("2d"),r=stage.getBoundingClientRect();
- const sx=r.left*k,sy=r.top*k,sw=r.width*k,sh=r.height*k,iw=im.naturalWidth,ih=im.naturalHeight,e=Math.round(iw*.05);
- x.filter="blur(22px)";
- if(sx>.5){x.drawImage(im,0,0,e,ih,-30,sy-10,sx+80,sh+20);x.drawImage(im,iw-e,0,e,ih,sx+sw-50,sy-10,W-sx-sw+80,sh+20)}
- if(sy>.5){x.drawImage(im,0,0,iw,e,sx-10,-30,sw+20,sy+60);x.drawImage(im,0,ih-e,iw,e,sx-10,sy+sh-30,sw+20,H-sy-sh+60)}
- x.filter="none";
- // darken towards the screen edges
- const g=sx>.5?x.createLinearGradient(0,0,W,0):x.createLinearGradient(0,0,0,H),a0=(sx>.5?sx:sy)/(sx>.5?W:H);
- g.addColorStop(0,"rgba(12,8,14,.85)");g.addColorStop(Math.max(0,a0),"rgba(12,8,14,0)");g.addColorStop(Math.min(1,1-a0),"rgba(12,8,14,0)");g.addColorStop(1,"rgba(12,8,14,.85)");
- x.fillStyle=g;x.fillRect(0,0,W,H)}
-AIM.addEventListener("load",drawAmb);
-// depth shift shared by the photo and the ivy (set by the depth block further down): focus depth, current shift in uv
-const PAR={F:.8,O:[0,0]};
-// the ivy stirs where the cursor passes, like a draught: its pixels are displaced by small damped waves
-{const VC=$("vine"),vg=VC.getContext("webgl",{premultipliedAlpha:true,alpha:true});
- if(vg){
-  const sh=(t,s)=>{const o=vg.createShader(t);vg.shaderSource(o,s);vg.compileShader(o);return o},pr=vg.createProgram();
-  vg.attachShader(pr,sh(vg.VERTEX_SHADER,"attribute vec2 p;varying vec2 vu;void main(){vu=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}"));
-  vg.attachShader(pr,sh(vg.FRAGMENT_SHADER,`precision highp float;varying vec2 vu;uniform sampler2D B,M,N,Q,D;uniform vec4 G[8];uniform float T;uniform vec2 O;const float F=${PAR.F.toFixed(3)};
-   float gap=0.;vec2 par(vec2 u){vec2 s=u;float pd=1.,pm=texture2D(D,u-O*(1.-F)).r;for(int i=1;i<=64;i++){float d=1.-float(i)/64.;vec2 q=u-O*(d-F);float m=texture2D(D,q).r;if(m>=d){if(m-d>.035){gap=1.;break;}float a=(pm-pd)/((pm-pd)-(m-d));return u-O*(mix(pd,d,clamp(a,0.,1.))-F);}pd=d;pm=m;s=q;}return s;}const vec4 R=vec4(690./2400.,110./1600.,1070./2400.,1010./1600.);
-   const vec2 E=vec2(3./2400.,3./1600.);
-   void main(){vec2 uv=dot(O,O)>0.?par(vu):vu;if(gap>.5)discard;  // a gap uncovered behind an object: the photo canvas below fills it, no leaf is drawn there
-    vec4 q=texture2D(Q,(uv-R.xy)/R.zw);  // the point of the photo seen here once shifted by depth
-    if(q.a<.5){for(int j=0;j<4;j++){vec2 o=E*vec2(j<2?-1.:1.,mod(float(j),2.)<.5?-1.:1.);vec4 q2=texture2D(Q,(uv+o-R.xy)/R.zw);if(q2.a>=.5)q=q2;}}  // the soft edge of a leaf belongs to it too
-    if(q.a<.5)discard;vec2 off=vec2(0.),dir=vec2(cos(q.g*6.283),sin(q.g*6.283));
-    for(int i=0;i<8;i++){vec4 g=G[i];float age=T-g.z;if(age<0.||age>2.5)continue;vec2 d=(uv-g.xy)*vec2(1.5,1.);
-     float r=exp(-dot(d,d)/.012),w=sin(age*11.+q.r*6.283)*exp(-age*1.8)*smoothstep(0.,.08,age);off+=r*w*dir*.003*q.b;}
-    if(dot(off,off)<1e-9)discard;
-    // where a leaf was, including its soft edge, the clean background shows through, so the leaf leaves no outline behind when it moves
-    float m0=texture2D(M,uv).r;m0=max(m0,max(max(texture2D(M,uv+E).r,texture2D(M,uv-E).r),max(texture2D(M,uv+vec2(E.x,-E.y)).r,texture2D(M,uv+vec2(-E.x,E.y)).r)));
-    float m1=texture2D(M,uv+off).r,a=max(smoothstep(0.,.35,m0),m1);if(a<.01)discard;
-    vec3 bg=texture2D(N,(uv-R.xy)/R.zw).rgb,lf=texture2D(B,uv+off).rgb;gl_FragColor=vec4(mix(bg,lf,m1)*a,a);}`));
-  vg.linkProgram(pr);vg.useProgram(pr);
-  const buf=vg.createBuffer();vg.bindBuffer(vg.ARRAY_BUFFER,buf);vg.bufferData(vg.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),vg.STATIC_DRAW);
-  const ap=vg.getAttribLocation(pr,"p");vg.enableVertexAttribArray(ap);vg.vertexAttribPointer(ap,2,vg.FLOAT,false,0,0);
-  const tex=(u,src,nearest)=>{const t=vg.createTexture(),im=new Image();vg.activeTexture(vg.TEXTURE0+u);vg.bindTexture(vg.TEXTURE_2D,t);
-   for(const [k,v] of [[vg.TEXTURE_WRAP_S,vg.CLAMP_TO_EDGE],[vg.TEXTURE_WRAP_T,vg.CLAMP_TO_EDGE],[vg.TEXTURE_MIN_FILTER,nearest?vg.NEAREST:vg.LINEAR],[vg.TEXTURE_MAG_FILTER,nearest?vg.NEAREST:vg.LINEAR]])vg.texParameteri(vg.TEXTURE_2D,k,v);
-   im.onload=()=>{vg.activeTexture(vg.TEXTURE0+u);vg.bindTexture(vg.TEXTURE_2D,t);vg.texImage2D(vg.TEXTURE_2D,0,vg.RGBA,vg.RGBA,vg.UNSIGNED_BYTE,im);ready++;if(u===1)maskData(im)};im.src=src};
-  let ready=0,MD=null;const maskData=im=>{const c=document.createElement("canvas");c.width=240;c.height=160;const x=c.getContext("2d");x.drawImage(im,0,0,240,160);MD=x.getImageData(0,0,240,160).data};
-  tex(0,"base.webp");tex(1,"vine_m.png");tex(2,"novine.webp");tex(3,"leafph.png",true);tex(4,"depth.png");vg.uniform1i(vg.getUniformLocation(pr,"D"),4);vg.uniform1i(vg.getUniformLocation(pr,"B"),0);vg.uniform1i(vg.getUniformLocation(pr,"M"),1);vg.uniform1i(vg.getUniformLocation(pr,"N"),2);vg.uniform1i(vg.getUniformLocation(pr,"Q"),3);
-  const uG=vg.getUniformLocation(pr,"G"),uT=vg.getUniformLocation(pr,"T"),uO=vg.getUniformLocation(pr,"O"),G=new Float32Array(32).fill(-10);let gi=0,last=0,lx=0,ly=0,vraf=0;
-  const near=(u,v)=>{if(!MD)return false;for(let dy=-6;dy<=6;dy+=3)for(let dx=-6;dx<=6;dx+=3){const X=Math.round(u*240)+dx,Y=Math.round(v*160)+dy;if(X>=0&&Y>=0&&X<240&&Y<160&&MD[(Y*240+X)*4]>100)return true}return false};
-  function frame(){vraf=0;const t=performance.now()/1000;let live=false;for(let i=0;i<8;i++)if(t-G[i*4+2]<2.5)live=true;
-   const r=VC.getBoundingClientRect(),d=Math.min(1.5,devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);if(VC.width!==w||VC.height!==h){VC.width=w;VC.height=h}
-   vg.viewport(0,0,w,h);vg.clearColor(0,0,0,0);vg.clear(vg.COLOR_BUFFER_BIT);if(!live||ready<5)return;
-   vg.uniform4fv(uG,G);vg.uniform1f(uT,t);vg.uniform2fv(uO,PAR.O);vg.drawArrays(vg.TRIANGLE_STRIP,0,4);vraf=requestAnimationFrame(frame)}
-  stage.addEventListener("pointermove",e=>{const r=VC.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height,t=performance.now()/1000;
-   const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;if(t-last<.09||Math.hypot(dx,dy)<2||!near(u,v))return;last=t;
-   G.set([u,v,t,Math.atan2(dy,dx)],gi*4);gi=(gi+1)%8;if(!vraf)vraf=requestAnimationFrame(frame)})}}addEventListener("resize",drawAmb);setTimeout(drawAmb,50);
-if(touch)document.addEventListener("click",()=>{if(cur)leave(cur);armed=null});
-addEventListener("resize",()=>{if(cur)showTip(cur)});
-{const WR=document.querySelector(".wrap");let sraf=0;
- WR.addEventListener("scroll",()=>{if(sraf)return;sraf=requestAnimationFrame(()=>{sraf=0;drawAmb();if(cur)showTip(cur)})},{passive:true});
- const centre=()=>{setHint();if(PORT.matches)WR.scrollLeft=1145/2400*stage.offsetWidth-VW()/2;else WR.scrollLeft=0;drawAmb()};
- PORT.addEventListener("change",()=>requestAnimationFrame(centre));requestAnimationFrame(centre)}
-fetch("hover/manifest.json").then(r=>r.json()).then(m=>{MAN=m}).catch(()=>{}).finally(build);
-
-// grimoire: a linking book, one spread per project (no page turning: the pages simply fade)
-const FULLT={witch:"The Witch's Workshop",underwater:"Underwater Base",eye:"Stylized Parallax Eye",vfx:"Real-Time VFX Collection",data:"Scientific Data Tools",illus:"Illustrations",foodtruck:"Hot Dog Food Truck"};
-const SHORT={
- lighthouse:"A solo narrative exploration game in Unreal 5: repair the dark lighthouse, then choose whether to relight it.",
- tevarua:"A team puzzle adventure in Unreal 5. My part: tech art, master materials, Blueprints and the cursed / healed island states.",
- games2d:"Illustrations, character design, pixel art and UI for four team games.",
- witch:"A whimsical witch's lab of hand-painted props, modelled in Blender and painted in Substance Painter.",
- curiosity:"A Victorian drawing room turned cabinet of curiosities, where Anubis may have awoken.",
- underwater:"A BioShock-inspired modular kit built with trim sheets for real-time level building.",
- pagoda:"A toon-shaded night scene in Unreal, inspired by 10th to 12th century Indonesia.",
- market:"A desert souk from Blender to Unreal 5, with flower garlands made with geometry nodes.",
- kitchen:"A cozy kitchen modelled and rendered in Blender, with a procedural wood material.",
- foodtruck:"A little hot dog truck after a concept by Yana Blyzniuk, from Maya to Marmoset.",
- mimic:"A mimic chest sculpted in ZBrush, painted in Substance Painter and rendered in Marmoset.",
- chara:"A witch and a tiger sculpted in Nomad Sculpt, and a Fall Guys costume concept sculpted in ZBrush.",
- shoreline:"A procedural toon wave shader for an anime VFX pipeline, built in Maya.",
- eye:"One Substrate material in Unreal Engine 5.8: parallax iris depth with no height map, procedural pupil, limbus and sclera.",
- vfx:"Niagara effects in Unreal 5: shield, poof, fireworks, tornado, explosion and bonfire.",
- data:"Python tools for scientific data analysis and visualization, from my years in research.",
- archi:"Substance Designer materials: wooden floors, cobblestone, stylized limestone and roof tiles.",
- organic:"Substance Designer materials: feathers, tentacles, a snake nest, and spaghetti and meatballs.",
- illus:"Some of my illustrations and 2D animations."};
-// ---- grimoire: each page is drawn whole into a canvas, then laid in WebGL on a fine mesh that follows the curved paper ----
-const BC=[["games","Games","#2f5f63",["tevarua","lighthouse","games2d"]],["env","3D Environment","#8a6526",["underwater","curiosity","market","pagoda"]],
- ["dio","3D Dioramas","#55612f",["witch","foodtruck","mimic","kitchen"]],["tex","Textures","#7d4424",["organic","archi"]],
- ["chars","Characters","#3c4a6b",["chara","illus"]],["tools","VFX and Tools Dev","#5a3d6b",["eye","shoreline","vfx","data"]]];
-const PAGES=[{idx:[0,1,2]},{idx:[3,4,5]}],START={};
-for(const [c,,,ks] of BC){START[c]=PAGES.length;for(let i=0;i<ks.length;i+=2)PAGES.push({cat:c,items:ks.slice(i,i+2),first:i===0})}
-if(PAGES.length%2)PAGES.push({});
-const NSP=PAGES.length/2,spOf=k=>Math.floor(PAGES.findIndex(p=>p.items&&p.items.includes(k))/2);
-const VID=["lighthouse","eye","tevarua","curiosity","shoreline","underwater","witch","market","pagoda","foodtruck","mimic","organic","archi","vfx","games2d","chara"],VEL={},IMG={};
-const img=src=>IMG[src]||(IMG[src]=Object.assign(new Image(),{src,onload:()=>{dirty=true}}));
-function vid(k){if(!VEL[k]){const v=document.createElement("video");v.src=`prev/v_${k}.mp4`;v.muted=true;v.loop=true;v.playsInline=true;v.preload="auto";VEL[k]=v}return VEL[k]}
-let spread=0,dirty=true,hov=null;
-// paper geometry measured on book.webp (2100 x 1400): top and bottom edges of the pages, corners
-const TOPX=[480,520,560,600,640,680,720,760,800,840,880,920,960,1000,1040,1060,1080,1100,1140,1180,1220,1260,1300,1340,1380,1420,1460,1500,1540,1580,1620],
-TOPY=[436,422,420,418,411,408,408,409,411,416,422,430,441,452,466,475,473,465,452,441,432,424,418,414,411,411,411,414,418,421,423],
-BOTX=[400,440,480,520,560,600,640,680,720,760,800,840,880,920,960,1000,1040,1062,1080,1120,1160,1200,1240,1280,1320,1360,1400,1440,1480,1520,1560,1600,1640,1680,1740],
-BOTY=[1273,1272,1269,1268,1269,1270,1269,1271,1272,1274,1275,1278,1281,1284,1289,1295,1298,1299,1298,1292,1291,1288,1285,1283,1280,1278,1277,1277,1277,1277,1278,1279,1280,1281,1281];
-const itp=(X,Y,x)=>{if(x<=X[0])return Y[0];for(let i=1;i<X.length;i++)if(x<=X[i])return Y[i-1]+(Y[i]-Y[i-1])*(x-X[i-1])/(X[i]-X[i-1]);return Y[Y.length-1]};
-const PG={L:{ot:505,st:1058,ob:384,sb:1060},R:{ot:1628,st:1076,ob:1740,sb:1064}},PW=780,PH=1190;
-const topP=(g,u)=>{const x=g.ot+(g.st-g.ot)*u;return [x,itp(TOPX,TOPY,x)]},botP=(g,u)=>{const x=g.ob+(g.sb-g.ob)*u;return [x,itp(BOTX,BOTY,x)]};
-// foreshortening: rows are spaced like on the flat page seen in perspective (farther = tighter)
-const vfs=(g,v)=>{const k=.17;return (1+k)*v/(1+k*v)};
-const PM=(g,u,v)=>{const t=topP(g,u),b=botP(g,u),w=vfs(g,v);return [t[0]+(b[0]-t[0])*w,t[1]+(b[1]-t[1])*w]};
-// --- page drawing
-const PC={L:document.createElement("canvas"),R:document.createElement("canvas")};for(const c of Object.values(PC)){c.width=PW;c.height=PH}
-const HITS={L:[],R:[]};
-function wrap(x,s,maxW){const out=[];let line="";for(const w of s.split(" ")){const t=line?line+" "+w:w;if(x.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t}if(line)out.push(line);return out}
-function rr(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()}
-function frame(x,src,X,Y,W,H,lit){if(!src||!(src.videoWidth||src.naturalWidth))return;const sw=src.videoWidth||src.naturalWidth,sh=src.videoHeight||src.naturalHeight,s=Math.max(W/sw,H/sh);
- x.save();x.beginPath();x.rect(X,Y,W,H);x.clip();if(lit)x.filter="brightness(1.12) saturate(1.1)";x.drawImage(src,X+(W-sw*s)/2,Y+(H-sh*s)/2,sw*s,sh*s);x.restore()}
-// figures in a font with lining numerals (the old-style 2 and 3 of IM Fell sit below the line)
-const DIG='"Libre Baskerville",Georgia,serif';
-function ftext(x,txt,X,Y,style,size,fam){let cx=X;for(const part of String(txt).split(/(\d+)/)){if(!part)continue;const d=/^\d+$/.test(part);
- x.font=d?`${size*.84}px ${DIG}`:`${style}${size}px ${fam}`;x.fillText(part,cx,Y);cx+=x.measureText(part).width}}
-const INK="#3a1f2c",TEAL="#2f6f76",SERIF='"IM Fell English",Georgia,serif',BODY='"Cormorant Garamond",Georgia,serif';
-function heading(x,txt,X,Y,size){const lg=img("logo_ink.png");let lw=size;if(lg.naturalWidth){const h=size*.95;lw=h*lg.naturalWidth/lg.naturalHeight;x.globalAlpha=.85;x.drawImage(lg,X,Y-h*.82,lw,h);x.globalAlpha=1}
- x.fillStyle=INK;ftext(x,txt,X+lw+size*.55,Y,"",size,SERIF)}
-function drawPage(side){const x=PC[side].getContext("2d"),p=PAGES[2*spread+(side==="R"?1:0)],H=HITS[side]=[];x.clearRect(0,0,PW,PH);if(!p)return;
- const L=side==="L"?34:52,R=side==="L"?52:34,CW=PW-L-R;let y=56;x.textBaseline="alphabetic";
- if(p.idx){if(side==="L")heading(x,"Index",L+4,y+44,54);y+=70;
-  const g=10,rows=Math.max(...PAGES.slice(0,2).map(q=>q.idx.reduce((n,ci)=>n+Math.ceil(BC[ci][3].length/3),0))),secs=3;
-  const s=Math.min((CW-2*g)/3,(PH-126-20-secs*36)/rows-g),gx=L+(CW-(3*s+2*g))/2;
-  for(const ci of p.idx){const [c,name,col,ks]=BC[ci];x.fillStyle="#8a4b26";ftext(x,name,gx,y+26,"italic ",31,SERIF);y+=36;
-   ks.forEach((k,i)=>{const X=gx+(i%3)*(s+g),Y=y+Math.floor(i/3)*(s+g),lit=hov&&hov.side===side&&hov.k==="g"+k;frame(x,img(`thumbs/${k}.webp`),X,Y,s,s,lit);H.push({x:X,y:Y,w:s,h:s,go:spOf(k),id:"g"+k})});
-   y+=Math.ceil(ks.length/3)*(s+g)+4}}
- else if(p.items){if(p.first){const c=BC.find(b=>b[0]===p.cat);heading(x,c[1],L+4,y+44,50);y+=80}else y+=10;
-  const TW=CW,TX=L,Wmax=Math.min(CW,((PH-136-95)/2-150)*16/9);
-  for(const k of p.items){const W=Wmax,X=L+(CW-W)/2,Hh=W*9/16,lit=hov&&hov.side===side&&hov.k==="e"+k,src=VID.includes(k)?vid(k):img(`prev/${k}.webp`);
-   const src2=VID.includes(k)&&!(src.readyState>=2)?img(`prev/${k}.webp`):src;frame(x,src2,X,y,W,Hh,lit);
-   x.fillStyle=lit?TEAL:INK;ftext(x,FULLT[k]||P[k][0],X,y+Hh+42,"",36,SERIF);
-   x.font=`500 27px ${BODY}`;x.fillStyle="#3b2516";const ls=wrap(x,SHORT[k],W).slice(0,3);ls.forEach((l,i)=>x.fillText(l,X,y+Hh+76+i*29));
-   H.push({x:X,y,w:W,h:Hh+76+ls.length*29,url:link(k),id:"e"+k});y+=Hh+76+ls.length*29+30}}
- // page-turn arrows, large and plain to see
- const can=side==="L"?spread>0:spread<NSP-1;if(can){const cx=side==="L"?44:PW-44,cy=PH-78,lit=hov&&hov.side===side&&hov.k==="nav",d=side==="L"?1:-1;
-  x.strokeStyle=lit?TEAL:"#7a3f22";x.lineWidth=8;x.lineCap="round";x.lineJoin="round";x.beginPath();x.moveTo(cx+11*d,cy-26);x.lineTo(cx-11*d,cy);x.lineTo(cx+11*d,cy+26);x.stroke();
-  H.push({x:cx-40,y:cy-48,w:80,h:96,go:spread+(side==="L"?-1:1),id:"nav"})}}
-// --- WebGL
-const cvg=$("gl"),gl=cvg.getContext("webgl2",{premultipliedAlpha:true,alpha:true})||cvg.getContext("webgl",{premultipliedAlpha:true,alpha:true});
-const NU=48,NV=16,MESH={};let prog,uTex;
-if(gl){const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};prog=gl.createProgram();
- gl.attachShader(prog,sh(gl.VERTEX_SHADER,"attribute vec2 p;attribute vec2 t;varying vec2 v;void main(){v=t;gl_Position=vec4(p.x/1050.0-1.0,1.0-p.y/700.0,0.0,1.0);}"));
- gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,"precision mediump float;varying vec2 v;uniform sampler2D s;void main(){gl_FragColor=texture2D(s,v,-0.9);}"));
- gl.linkProgram(prog);gl.useProgram(prog);var ANI=gl.getExtension("EXT_texture_filter_anisotropic");uTex=gl.getUniformLocation(prog,"s");gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
- for(const side of ["L","R"]){const g=PG[side],pos=[],tex=[],idx=[];
-  for(let j=0;j<=NV;j++)for(let i=0;i<=NU;i++){const u=i/NU,v=j/NV;pos.push(...PM(g,u,v));tex.push(side==="L"?u:1-u,v)}
-  for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=j*(NU+1)+i;idx.push(a,a+1,a+NU+1,a+1,a+NU+2,a+NU+1)}
-  const mk=(d,T)=>{const b=gl.createBuffer();gl.bindBuffer(T,b);gl.bufferData(T,d,gl.STATIC_DRAW);return b};
-  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-  MESH[side]={p:mk(new Float32Array(pos),gl.ARRAY_BUFFER),t:mk(new Float32Array(tex),gl.ARRAY_BUFFER),i:mk(new Uint16Array(idx),gl.ELEMENT_ARRAY_BUFFER),n:idx.length,tex:t}}}
-function glDraw(){if(!gl)return;const r=cvg.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);
- if(cvg.width!==w||cvg.height!==h){cvg.width=w;cvg.height=h}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
- const ap=gl.getAttribLocation(prog,"p"),at=gl.getAttribLocation(prog,"t");
- for(const side of ["L","R"]){const m=MESH[side];gl.bindTexture(gl.TEXTURE_2D,m.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,PC[side]);
-  if(gl instanceof WebGL2RenderingContext){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);if(ANI)gl.texParameterf(gl.TEXTURE_2D,ANI.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(ANI.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))}
-  gl.bindBuffer(gl.ARRAY_BUFFER,m.p);gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,m.t);gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,2,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);gl.uniform1i(uTex,0);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0)}}
-// --- loop: redraw while the book is open (videos play), pause everything when closed
-let braf=0;function bloop(){braf=0;const on=$("book").classList.contains("on");
- const live=new Set();for(const s of [0,1]){const p=PAGES[2*spread+s];if(p&&p.items)for(const k of p.items)if(VID.includes(k))live.add(k)}
- for(const [k,v] of Object.entries(VEL)){if(on&&live.has(k)){if(v.paused)v.play().catch(()=>{})}else if(!v.paused)v.pause()}
- if(!on)return;if(live.size||dirty){drawPage("L");drawPage("R");glDraw();dirty=false}braf=requestAnimationFrame(bloop)}
-// --- pointer: find the page point under the cursor by inverting the mesh
-function pick(e){const r=cvg.getBoundingClientRect(),bx=(e.clientX-r.left)/r.width*2100,by=(e.clientY-r.top)/r.height*1400;
- for(const side of ["L","R"]){const g=PG[side];let lo=0,hi=1,u=.5,v=0;
-  for(let it=0;it<30;it++){u=(lo+hi)/2;const t=topP(g,u),b=botP(g,u),w=(by-t[1])/(b[1]-t[1]),xx=t[0]+(b[0]-t[0])*w;if((xx<bx)===(side==="L"))lo=u;else hi=u}
-  const t=topP(g,u),b=botP(g,u),w=(by-t[1])/(b[1]-t[1]);if(u<=0.001||u>=.999||w<0||w>1)continue;
-  let a=0,c=1;for(let it=0;it<30;it++){v=(a+c)/2;if(vfs(g,v)<w)a=v;else c=v}
-  const lx=(side==="L"?u:1-u)*PW,ly=v*PH;for(const h of HITS[side])if(lx>=h.x&&lx<=h.x+h.w&&ly>=h.y&&ly<=h.y+h.h)return {side,h};}
- return null}
-const BK=document.querySelector(".bk");BK.addEventListener("pointermove",e=>{const q=e.target.closest(".tab")?null:pick(e),k=q?{side:q.side,k:q.h.id}:null;BK.style.cursor=q?"pointer":"";if(JSON.stringify(k)!==JSON.stringify(hov)){hov=k;dirty=true}});
-BK.addEventListener("pointerleave",()=>{if(hov){hov=null;dirty=true}});
-BK.addEventListener("click",e=>{if(e.target.closest(".tab"))return;const q=pick(e);if(!q)return;e.stopPropagation();if(q.h.go!==undefined)goSpread(q.h.go);else if(q.h.url){const a=document.createElement("a");a.href=q.h.url;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}});
-// --- bookmark tabs: each category keeps its height; reached ones sit on the left edge, coming ones on the right
-const TABS=[["idx","Index","#6b2f3a",0],...BC.map(([c,n,col])=>[c,n,col,Math.floor(START[c]/2)])];
-$("tabs").innerHTML=TABS.map(([c,n,col,sp],i)=>`<button class="tab" data-go="${sp}" data-i="${i}" style="background:${col}"><span>${esc(n).replace(/(\d+)/g,'<i class="dg">$1</i>')}</span></button>`).join("");
-// outer edges of the paper, measured on book.webp (shaded rim included)
-const EDGE_L=[[500,420],[366,1275]],EDGE_R=[[1633,423],[1756,1282]];
-(function paperClip(){const pts=[EDGE_L[0]];for(let X=520;X<=1620;X+=10)pts.push([X,itp(TOPX,TOPY,X)-2]);pts.push(EDGE_R[0],EDGE_R[1]);
- for(let X=1740;X>=380;X-=10)pts.push([X,itp(BOTX,BOTY,X)+30]);pts.push(EDGE_L[1]);
- $("paper").style.clipPath=`polygon(${pts.map(([x,y])=>`${(x/21).toFixed(2)}% ${(y/14).toFixed(2)}%`).join(",")})`})();
-function placeTabs(){const bk=document.querySelector(".bk"),s=bk.clientWidth/2100;
- for(const b of $("tabs").children){const i=+b.dataset.i,sp=+b.dataset.go,left=sp<=spread,f=.02+i*.139,len=.136;
-  const g=left?EDGE_L:EDGE_R,ex=g[0][0]+(g[1][0]-g[0][0])*f,ey=g[0][1]+(g[1][1]-g[0][1])*f,L=Math.hypot(g[1][0]-g[0][0],g[1][1]-g[0][1]);
-  const ang=Math.atan2(g[1][0]-g[0][0],g[1][1]-g[0][1])*-180/Math.PI,w=84*s,h=L*len*s;
-  const cur=(i===0&&spread===0)||(i>0&&Math.floor(START[TABS[i][0]]/2)===spread);b.classList.toggle("cur",cur);b.classList.toggle("l",left);
-  b.style.height=h+"px";b.style.top=ey*s+"px";
-  const cw=cur?w*1.12:w;b.style.width=cw+"px";const tuck=22*s;b.style.left=(left?ex*s-cw+tuck:ex*s-tuck)+"px";b.style.paddingLeft=left?"0":tuck+"px";b.style.paddingRight=left?tuck+"px":"0";b.style.transformOrigin=left?"100% 0":"0 0";b.style.transform=`rotate(${ang}deg)`;
-  let fs=18.5*s;b.style.fontSize=fs+"px";for(let n=0;n<30&&(b.scrollHeight>b.clientHeight+1||b.scrollWidth>b.clientWidth+1);n++){fs*=.92;b.style.fontSize=fs+"px"}
-}}
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c])}
-addEventListener("resize",()=>{if($("book").classList.contains("on")){placeTabs();dirty=true}});
-function goSpread(n,side){if(n<0||n>=NSP||n===spread)return;cvg.classList.add("fade");side=side||"L";
- setTimeout(()=>{spread=n;hov=null;dirty=true;placeTabs();cvg.classList.remove("fade");showPage(side,true)},200)}
-function showPage(side,smooth){const b=$("book");if(!b.classList.contains("port"))return;const sn=$(side==="R"?"snR":"snL");b.scrollTo({left:sn.offsetLeft-VW()/2,behavior:smooth?"smooth":"auto"})}
-$("book").addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){goSpread(+g.dataset.go,"L");return}if(e.target.id==="book"||e.target.id==="bclose")$("book").classList.remove("on")});
-function fitBook(){const bk=document.querySelector(".bk"),B=$("book"),port=PORT.matches,small=VW()<1000||VH()<700;bk.style.width="";bk.style.left=bk.style.top="";B.classList.toggle("port",port);
- if(port){const w=Math.min(VW()*2100/900,(VH()-90)*1.5/.64),h=w/1.5;  // 900 of the 2100 px of the photo fill the screen: one page, its tabs and the gutter
-  bk.style.width=w+"px";bk.style.position="relative";bk.style.left="0";bk.style.top=((VH()-60)/2-.607*h)+"px";$("snL").style.left=860/2100*w+"px";$("snR").style.left=1430/2100*w+"px";return}
- B.scrollLeft=0;
- if(small){const vw=VW(),vh=VH()-(VW()>VH()?44:70),w=Math.min(vw*.98/.68,vh/.66*1.5);  // the pages fill 68% x 66% of the photo
-  bk.style.width=w+"px";bk.style.position="relative";bk.style.left=(.5-.512)*w+"px";bk.style.top=(.5-.607)*w/1.5+"px"}}
-let lastVW=0;addEventListener("resize",()=>{if($("book").classList.contains("on")){const keep=$("book").scrollLeft>VW()/2?"R":"L",changed=VW()!==lastVW;lastVW=VW();fitBook();placeTabs();showPage(changed?"L":keep);dirty=true}});
-function openBook(){tip.classList.remove("show");spread=0;hov=null;dirty=true;$("book").classList.add("on");fitBook();placeTabs();showPage("L");
- Promise.all([document.fonts.load(`40px ${SERIF}`),document.fonts.load(`italic 34px ${SERIF}`),document.fonts.load(`500 28px ${BODY}`),document.fonts.load(`30px ${DIG}`)]).catch(()=>{}).finally(()=>{dirty=true});if(!braf)braf=requestAnimationFrame(bloop)}
-addEventListener("keydown",e=>{if(!$("book").classList.contains("on"))return;if(e.key==="ArrowRight")goSpread(spread+1);if(e.key==="ArrowLeft")goSpread(spread-1)});
-addEventListener("keydown",e=>{if(e.key==="Escape")$("book").classList.remove("on")});
-
-// VFX book: violet dust motes rise from the pale top edge of its pages, so its poof is not missed (always animated)
-{const c=$("aura"),x=c.getContext("2d"),OX=820,OY=20,AW=260;let S=1,lt=0;
- const fit=()=>{const d=Math.min(2,devicePixelRatio||1);c.width=Math.max(1,Math.round(c.clientWidth*d));c.height=Math.max(1,Math.round(c.clientHeight*d));S=c.width/AW};
- new ResizeObserver(fit).observe(c);
- const dot=document.createElement("canvas");dot.width=dot.height=64;{const g=dot.getContext("2d"),r=g.createRadialGradient(32,32,0,32,32,32);
-  r.addColorStop(0,"rgba(255,255,255,1)");r.addColorStop(.18,"rgba(255,255,255,.75)");r.addColorStop(.45,"rgba(255,255,255,.14)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,64,64)}
- const COL=[[205,140,255],[235,185,255],[175,130,255]],tc=COL.map(col=>{const o=document.createElement("canvas");o.width=o.height=64;const g=o.getContext("2d");g.drawImage(dot,0,0);g.globalCompositeOperation="source-in";g.fillStyle=`rgb(${col})`;g.fillRect(0,0,64,64);return o});
- const mote=any=>{const life=220+Math.random()*200;return{x:931+Math.random()*30,y:249+Math.random()*8,age:any?Math.random()*life:0,life,vy:.15+Math.random()*.2,ph:Math.random()*6.28,sw:.012+Math.random()*.02,amp:4+Math.random()*9,r:2.6+Math.random()**2*3.4,tw:1.5+Math.random()*3,c:Math.floor(Math.random()*3)}};
- let M=Array.from({length:22},()=>mote(true));
- function loop(t){requestAnimationFrame(loop);if($("book").classList.contains("on")||document.hidden||!c.width)return;
-  const dt=Math.min(50,t-(lt||t))/16.7;lt=t;c.classList.toggle("off",cur==="vfx");
-  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(S,0,0,S,-OX*S,-OY*S);x.globalCompositeOperation="lighter";
-  for(let i=0;i<M.length;i++){const m=M[i];m.age+=dt;if(m.age>m.life){M[i]=mote(false);continue}
-   const a=m.age/m.life,y=m.y-m.age*m.vy,px=m.x+Math.sin(m.age*m.sw+m.ph)*m.amp,tw=.55+.45*Math.sin(t*.001*m.tw+m.ph);
-   x.globalAlpha=Math.min(1,Math.sin(Math.PI*a)*1.6)*.9*tw;const r=m.r;x.drawImage(tc[m.c],px-r*2,y-r*2,r*4,r*4)}
-  x.globalAlpha=1;x.globalCompositeOperation="source-over"}
- requestAnimationFrame(loop)}
-
-// floating dust: slow drift, the cursor gently stirs it into small swirls
-const cv=$("dust"),cx=cv.getContext("2d"),still=false;
-let DS=1,W=0,H=0,DPR=1,parts=[],vort=[],mx=-1e4,my=-1e4,lt=0;
-const spr=document.createElement("canvas");spr.width=spr.height=64;{const g=spr.getContext("2d"),r=g.createRadialGradient(32,32,0,32,32,32);
- r.addColorStop(0,"rgba(255,255,255,1)");r.addColorStop(.18,"rgba(255,255,255,.75)");r.addColorStop(.45,"rgba(255,255,255,.14)");r.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=r;g.fillRect(0,0,64,64)}
-const GOLD=[255,214,150],SILV=[222,228,240];
-function size(){const r=cv.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;DS=Math.max(.45,Math.min(1,W/1500));cv.width=W*DPR;cv.height=H*DPR;
- const n=Math.round(Math.min(110,W*H/11000));while(parts.length<n)parts.push(newP(true));parts.length=n}
-function newP(any){return{x:Math.random()*W,y:any?Math.random()*H:H+5,vx:0,vy:0,r:1.2+Math.random()**2*3.6,a:.2+Math.random()*.5,ph:Math.random()*6.28,s:.4+Math.random()*.8,
- tw:Math.random()<.25?3+Math.random()*3:1,cs:.15+Math.random()*.35,cp:Math.random()*6.28}}
-new ResizeObserver(size).observe(cv);
-stage.addEventListener("pointermove",e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
- const dx=x-mx,dy=y-my,sp=Math.hypot(dx,dy);
- if(mx>-1e3&&sp>3&&sp<200){vort.push({x,y,dx:dx/sp,dy:dy/sp,s:Math.min(1,sp/30)*(vort.length%2?1:-1),t:0});if(vort.length>16)vort.shift()}
- mx=x;my=y});
-stage.addEventListener("pointerleave",()=>{mx=my=-1e4});
-function dust(t){requestAnimationFrame(dust);const dt=Math.min(50,t-(lt||t))/16.7;lt=t;cx.setTransform(DPR,0,0,DPR,0,0);cx.clearRect(0,0,W,H);
- for(const v of vort)v.t+=dt;vort=vort.filter(v=>v.t<120);
- const tt=t*.00012;cx.globalCompositeOperation="lighter";
- for(const p of parts){
-  let fx=Math.sin(p.y*.006+tt*3+p.ph)*.010+Math.cos(p.x*.004-tt*2)*.006,fy=-.005*p.s+Math.cos(p.x*.005+tt*2.6+p.ph)*.008;
-  for(const v of vort){const dx=p.x-v.x,dy=p.y-v.y,d2=dx*dx+dy*dy,R=90;if(d2>R*R*4)continue;
-   const fall=Math.exp(-d2/(R*R))*(1-v.t/120),d=Math.sqrt(d2)+20;
-   fx+=(-dy/d*v.s*.035+v.dx*.012)*fall;fy+=(dx/d*v.s*.035+v.dy*.012)*fall}
-  p.vx=(p.vx+fx*dt)*Math.pow(.95,dt);p.vy=(p.vy+fy*dt)*Math.pow(.95,dt);
-  const sp=Math.hypot(p.vx,p.vy);if(sp>.9){p.vx*=.9/sp;p.vy*=.9/sp}
-  if(!still){p.x+=p.vx*dt+Math.sin(tt*9+p.ph)*.04;p.y+=p.vy*dt}
-  if(p.y<-8||p.x<-8||p.x>W+8){Object.assign(p,newP(false));if(Math.random()<.5){p.y=Math.random()*H;p.x=Math.random()<.5?-6:W+6}}
-  if(p.y>H+8)p.y=-6;
-  const tw=still?.7:p.tw>1?Math.max(0,Math.sin(t*.0016*p.tw+p.ph))**3:.65+.35*Math.sin(t*.002*p.s+p.ph);
-  const k=.5+.5*Math.sin(t*.001*p.cs+p.cp),c=GOLD.map((g,i)=>Math.round(g+(SILV[i]-g)*k));
-  cx.globalAlpha=Math.min(1,p.a*tw);cx.filter="none";
-  const s=p.r*2*DS;cx.drawImage(tint(c),p.x-s,p.y-s,s*2,s*2)}
- cx.globalAlpha=1;cx.globalCompositeOperation="source-over"}
-const TC={};function tint(c){const q=c.map(v=>v>>3<<3).join();if(TC[q])return TC[q];const o=document.createElement("canvas");o.width=o.height=64;const g=o.getContext("2d");
- g.drawImage(spr,0,0);g.globalCompositeOperation="source-in";g.fillStyle=`rgb(${q})`;g.fillRect(0,0,64,64);return TC[q]=o}
-requestAnimationFrame(dust);
-// depth: the scene shifts with the cursor (computer) or the tilt of the phone (gyroscope), each pixel by its own depth, read from Unreal's depth map
-{const DC=$("deep"),BI=$("base"),VC=$("vine"),AU=$("aura"),RM=matchMedia("(prefers-reduced-motion: reduce)");
- const dg=RM.matches?null:DC.getContext("webgl",{alpha:false,antialias:false});
- if(dg){
-  const F=PAR.F,AX=70,AY=42;  // depth in focus (the workbench), shift in px of the 2400 px scene per unit of depth (horizontal, vertical)
-  const sh=(t,s)=>{const o=dg.createShader(t);dg.shaderSource(o,s);dg.compileShader(o);return o},pr=dg.createProgram();
-  dg.attachShader(pr,sh(dg.VERTEX_SHADER,"attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}"));
-  // march from the nearest depth to the farthest: the first surface met along the shift is the one seen, so near objects hide what is behind them
-  dg.attachShader(pr,sh(dg.FRAGMENT_SHADER,`precision highp float;varying vec2 uv;uniform sampler2D B,D;uniform vec2 O;const float F=${F.toFixed(3)};
-   void main(){const int N=64;float pd=1.,pm=texture2D(D,uv-O*(1.-F)).r;vec2 s=uv;
-    for(int i=1;i<=N;i++){float d=1.-float(i)/float(N);vec2 q=uv-O*(d-F);float m=texture2D(D,q).r;
-     if(m>=d){if(m-d>.035){s-=normalize(O)*vec2(5./2400.,5./1600.);break;}float a=(pm-pd)/((pm-pd)-(m-d));s=uv-O*(mix(pd,d,clamp(a,0.,1.))-F);break;}  // hitting the side of a step (m far above d) means a gap uncovered behind an object: it takes the background beside it, not a stretched edge
-     pd=d;pm=m;s=q;}
-    gl_FragColor=vec4(texture2D(B,s).rgb,1.);}`));
-  dg.linkProgram(pr);dg.useProgram(pr);
-  const buf=dg.createBuffer();dg.bindBuffer(dg.ARRAY_BUFFER,buf);dg.bufferData(dg.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),dg.STATIC_DRAW);
-  const ap=dg.getAttribLocation(pr,"p");dg.enableVertexAttribArray(ap);dg.vertexAttribPointer(ap,2,dg.FLOAT,false,0,0);
-  dg.uniform1i(dg.getUniformLocation(pr,"B"),0);dg.uniform1i(dg.getUniformLocation(pr,"D"),1);const uO=dg.getUniformLocation(pr,"O");
-  let ready=0;const DZ={};
-  const tex=(u,im)=>{const t=dg.createTexture();dg.activeTexture(dg.TEXTURE0+u);dg.bindTexture(dg.TEXTURE_2D,t);
-   for(const [k,v] of [[dg.TEXTURE_WRAP_S,dg.CLAMP_TO_EDGE],[dg.TEXTURE_WRAP_T,dg.CLAMP_TO_EDGE],[dg.TEXTURE_MIN_FILTER,dg.LINEAR],[dg.TEXTURE_MAG_FILTER,dg.LINEAR]])dg.texParameteri(dg.TEXTURE_2D,k,v);
-   dg.texImage2D(dg.TEXTURE_2D,0,dg.RGBA,dg.RGBA,dg.UNSIGNED_BYTE,im);ready++;kick()};
-  // the photo already shown (2400 or 1200 px, as the browser picked it), and the depth map
-  const useBase=()=>{const im=new Image();im.onload=()=>tex(0,im);im.src=BI.currentSrc||BI.src};
-  if(BI.complete&&BI.naturalWidth)useBase();else BI.addEventListener("load",useBase,{once:true});
-  const DI=new Image();DI.onload=()=>{tex(1,DI);zoneDepths()};DI.src="depth.png";
-  // each object's depth (median of the depth map inside its zone): its outline, hover animation and click zone move with it
-  function zoneDepths(){const W=600,H=400,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});
-   x.drawImage(DI,0,0,W,H);const dd=x.getImageData(0,0,W,H).data;
-   for(const [k,z] of Object.entries(ZONES)){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.setTransform(W/2400,0,0,H/1600,0,0);x.fillStyle="#fff";x.fill(new Path2D(z.d));
-    const m=x.getImageData(0,0,W,H).data,v=[];for(let i=0;i<m.length;i+=4)if(m[i+3]>128)v.push(dd[i]);
-    v.sort((a,b)=>a-b);DZ[k]=v.length?v[v.length>>1]/255:F}
-   kick()}
-  // where the scene looks from: -1..1 on each axis, eased towards the target
-  let tx=0,ty=0,cx=0,cy=0,raf=0;
-  function kick(){if(!raf)raf=requestAnimationFrame(step)}
-  function step(){raf=0;cx+=(tx-cx)*.08;cy+=(ty-cy)*.08;const done=Math.abs(tx-cx)<.002&&Math.abs(ty-cy)<.002;if(done){cx=tx;cy=ty}
-   if($("book").classList.contains("on"))return;render();if(!done)kick()}
-  function size(){const r=DC.getBoundingClientRect(),d=Math.min(touch?1.5:2,devicePixelRatio||1),w=Math.min(2400,Math.round(r.width*d)),h=Math.round(w/1.5);
-   if(w>0&&(DC.width!==w||DC.height!==h)){DC.width=w;DC.height=h}}
-  function render(){if(ready<2)return;size();dg.viewport(0,0,DC.width,DC.height);
-   const sx=-cx*AX,sy=-cy*AY,f=stage.offsetWidth/2400;PAR.O=[sx/2400,sy/1600];dg.uniform2f(uO,PAR.O[0],PAR.O[1]);dg.drawArrays(dg.TRIANGLE_STRIP,0,4);
-   // the layers drawn above the photo follow the depth of their object
-   for(const k in DZ){const dz=DZ[k]-F,x=(sx*dz).toFixed(2),y=(sy*dz).toFixed(2),tr=`translate(${x} ${y})`;
-    if(OL[k])OL[k].setAttribute("transform",tr);if(Z[k])Z[k].setAttribute("transform",tr);if(OV[k])OV[k].el.style.translate=`${(x*f).toFixed(2)}px ${(y*f).toFixed(2)}px`}
-   if(DZ.vfx!=null)AU.style.translate=`${(sx*(DZ.vfx-F)*f).toFixed(2)}px ${(sy*(DZ.vfx-F)*f).toFixed(2)}px`}
-  new ResizeObserver(()=>{if(ready>=2)render()}).observe(DC);
-  {const iv=setInterval(()=>{if(Object.keys(OV).length&&ready>=2){render();clearInterval(iv)}},300)}  // the hover layers arrive after the manifest
-  addEventListener("pointerup",()=>{if($("book").classList.contains("on"))return;kick()});
-  new MutationObserver(()=>{if(!$("book").classList.contains("on"))kick()}).observe($("book"),{attributes:true,attributeFilter:["class"]});
-  const cl=v=>Math.max(-1,Math.min(1,v));
-  // computer: the cursor
-  addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;tx=cl(e.clientX/VW()*2-1);ty=cl(e.clientY/VH()*2-1);kick()});
-  document.documentElement.addEventListener("mouseleave",()=>{tx=ty=0;kick()});
-  // phone and tablet: the gyroscope wherever the phone gives it without asking (Android); the way the device is held is the rest position, which catches up in a few seconds
-  // where it gives nothing (iPhone only allows it after a permission pop-up, so it is not asked), the scene sways gently by itself and follows the finger
-  let rest=null,lastT=0,gyro=0;
-  const tilt=e=>{if(e.beta==null||e.gamma==null)return;gyro=1;const a=((screen.orientation&&screen.orientation.angle)??window.orientation??0)%360;
-   let x=e.gamma,y=e.beta;if(a===90){x=e.beta;y=-e.gamma}else if(a===270||a===-90){x=-e.beta;y=e.gamma}
-   const n=e.timeStamp||performance.now(),k=lastT?Math.min(1,(n-lastT)/5000):1;lastT=n;
-   if(!rest)rest=[x,y];rest[0]+=(x-rest[0])*k;rest[1]+=(y-rest[1])*k;tx=cl((x-rest[0])/12);ty=cl((y-rest[1])/12);kick()};
-  if(touch){addEventListener("deviceorientation",tilt);
-   let fx=0,fy=0,ft=-1e9;const t0=performance.now();
-   addEventListener("touchmove",e=>{const p=e.touches[0];if(!p)return;fx=cl(p.clientX/VW()*2-1);fy=cl(p.clientY/VH()*2-1);ft=performance.now()},{passive:true});
-   (function sway(n){if(gyro)return;if(n-t0>1500){if(n-ft<1500){tx=fx;ty=fy}else{const s=(n-t0)/1000;tx=.7*Math.sin(s*.55);ty=.35*Math.sin(s*.4+1)}kick()}requestAnimationFrame(sway)})(t0)}
- }}
-}
-</script>
+<script src="js/zones.js"></script>
+<script src="js/content.js"></script>
+<script src="js/lab.js"></script>
 </body>
 </html>
