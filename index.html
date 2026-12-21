@@ -633,13 +633,17 @@ requestAnimationFrame(dust);
   // computer: the cursor
   addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;tx=cl(e.clientX/VW()*2-1);ty=cl(e.clientY/VH()*2-1);kick()});
   document.documentElement.addEventListener("mouseleave",()=>{tx=ty=0;kick()});
-  // phone and tablet: the gyroscope, around the way the device is held (that rest position follows slowly)
-  const DOE=window.DeviceOrientationEvent;let rest=null;
-  const tilt=e=>{if(e.beta==null||e.gamma==null)return;const a=((screen.orientation&&screen.orientation.angle)??window.orientation??0)%360;
+  // phone and tablet: the gyroscope wherever the phone gives it without asking (Android); the way the device is held is the rest position, which catches up in a few seconds
+  // where it gives nothing (iPhone only allows it after a permission pop-up, so it is not asked), the scene sways gently by itself and follows the finger
+  let rest=null,lastT=0,gyro=0;
+  const tilt=e=>{if(e.beta==null||e.gamma==null)return;gyro=1;const a=((screen.orientation&&screen.orientation.angle)??window.orientation??0)%360;
    let x=e.gamma,y=e.beta;if(a===90){x=e.beta;y=-e.gamma}else if(a===270||a===-90){x=-e.beta;y=e.gamma}
-   if(!rest)rest=[x,y];rest[0]+=(x-rest[0])*.01;rest[1]+=(y-rest[1])*.01;tx=cl((x-rest[0])/14);ty=cl((y-rest[1])/14);kick()};
-  if(touch&&DOE){addEventListener("deviceorientation",tilt);  // Android: works straight away
-   if(typeof DOE.requestPermission==="function")addEventListener("touchend",()=>{DOE.requestPermission().catch(()=>{})},{once:true,capture:true})}  // iPhone: the motion sensors are asked for at the first tap
+   const n=e.timeStamp||performance.now(),k=lastT?Math.min(1,(n-lastT)/5000):1;lastT=n;
+   if(!rest)rest=[x,y];rest[0]+=(x-rest[0])*k;rest[1]+=(y-rest[1])*k;tx=cl((x-rest[0])/12);ty=cl((y-rest[1])/12);kick()};
+  if(touch){addEventListener("deviceorientation",tilt);
+   let fx=0,fy=0,ft=-1e9;const t0=performance.now();
+   addEventListener("touchmove",e=>{const p=e.touches[0];if(!p)return;fx=cl(p.clientX/VW()*2-1);fy=cl(p.clientY/VH()*2-1);ft=performance.now()},{passive:true});
+   (function sway(n){if(gyro)return;if(n-t0>1500){if(n-ft<1500){tx=fx;ty=fy}else{const s=(n-t0)/1000;tx=.7*Math.sin(s*.55);ty=.35*Math.sin(s*.4+1)}kick()}requestAnimationFrame(sway)})(t0)}
  }}
 }
 </script>
