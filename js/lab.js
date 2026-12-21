@@ -612,12 +612,11 @@ function drawAmbient() {
 //   base.webp (the render), noivy.webp (the same render with the ivy hidden), ivy.png (its coverage),
 //   depth.png (red: depth of the render, green: depth without the ivy).
 // On a computer every pixel shifts with the cursor according to its depth, and the layers above the
-// canvas follow the depth of their object. Everywhere, leaves near the cursor sway in small damped waves;
-// leafph.png holds the phase, direction, amplitude and extent of each leaf over the ivy region.
+// canvas follow the depth of their object. Over the ivy area (inside wind_mask.webp) the scene shows
+// wind.webm, the ivy in the wind rendered by Unreal, which plays while the cursor is over the ivy.
 const scene = (() => {
   const FOCUS = 0.8; // depth that stays still (the workbench)
   const SHIFT = [70, 42]; // scene px per unit of depth, horizontal and vertical
-  const GUSTS = 8;
   const state = { refresh() {} };
   const canvas = $("scene");
   const gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false });
@@ -627,12 +626,11 @@ const scene = (() => {
   const program = quadProgram(gl, `
     precision highp float;
     varying vec2 vUv;
-    uniform sampler2D photo, bare, ivy, depth, leaves;
-    uniform vec4 gusts[${GUSTS}];  // x, y, start time, direction
-    uniform float time;
+    uniform sampler2D photo, bare, ivy, depth, windMask, windClip;
+    uniform float wind;            // 1 once the wind video is loaded
     uniform vec2 offset;           // depth shift in uv per unit of depth
     const float F = ${FOCUS.toFixed(2)};
-    const vec4 REGION = vec4(690. / 2400., 110. / 1600., 1070. / 2400., 1010. / 1600.); // area of leafph.png
+    const vec4 REGION = vec4(690. / 2400., 110. / 1600., 1070. / 2400., 1010. / 1600.); // area of the wind video
     const vec2 PX = vec2(3. / 2400., 3. / 1600.);
 
     // Marches from near to far: the first surface met along the shift is the one seen.
@@ -654,11 +652,6 @@ const scene = (() => {
       return s;
     }
 
-    vec4 leafAt(vec2 uv) {
-      vec2 p = (uv - REGION.xy) / REGION.zw;
-      return p == clamp(p, 0., 1.) ? texture2D(leaves, p) : vec4(0.);
-    }
-
     void main() {
       vec2 front = vUv, back = vUv;
       bool gapFront = false, gapBack = false;
@@ -670,32 +663,26 @@ const scene = (() => {
       float ivyHere = texture2D(ivy, front).r;
       if (gapFront && !gapBack) { color = texture2D(bare, back).rgb; ivyHere = 0.; } // seen behind the ivy
 
-      // swaying leaves: the leaf at this point (or within 3 px) and the sum of the recent gusts
-      vec4 leaf = leafAt(front);
-      for (int j = 0; j < 4; j++) {
-        vec4 l = leafAt(front + PX * vec2(j < 2 ? -1. : 1., mod(float(j), 2.) < .5 ? -1. : 1.));
-        if (leaf.a < .5 && l.a >= .5) leaf = l;
-      }
-      if (leaf.a >= .5) {
-        vec2 dir = vec2(cos(leaf.g * 6.283), sin(leaf.g * 6.283)), off = vec2(0.);
-        for (int i = 0; i < ${GUSTS}; i++) {
-          vec4 g = gusts[i];
-          float age = time - g.z;
-          if (age < 0. || age > 2.5) continue;
-          vec2 d = (front - g.xy) * vec2(1.5, 1.);
-          float wave = sin(age * 11. + leaf.r * 6.283) * exp(-age * 1.8) * smoothstep(0., .08, age);
-          off += exp(-dot(d, d) / .012) * wave * dir * .003 * leaf.b;
-        }
-        if (dot(off, off) > 1e-9) {
-          // what the leaf uncovers: the render without ivy where the ivy was, the surface itself elsewhere
-          vec3 behind = ivyHere > .01 ? texture2D(bare, back).rgb : color;
-          color = mix(behind, texture2D(photo, front + off).rgb, texture2D(ivy, front + off).r);
+      // The ivy, from the wind video, as a layer of its own: its leaves move, so they cannot follow the depth
+      // map of the still render. Under it, the scene without the ivy; the layer itself shifts with the smooth
+      // depth of the ivy (wind_mask.webp green), and keeps only what differs from the scene without the ivy.
+      if (wind > 0.) {
+        vec2 pb = (back - REGION.xy) / REGION.zw;
+        if (pb == clamp(pb, 0., 1.)) color = mix(color, texture2D(bare, back).rgb, texture2D(windMask, pb).r);
+        vec2 q = vUv;
+        if (dot(offset, offset) > 0.)
+          for (int i = 0; i < 3; i++) q = vUv - offset * (texture2D(windMask, clamp((q - REGION.xy) / REGION.zw, 0., 1.)).g - F);
+        vec2 p = (q - REGION.xy) / REGION.zw;
+        if (p == clamp(p, 0., 1.)) {
+          vec3 v = texture2D(windClip, p).rgb, d = abs(v - texture2D(bare, q).rgb);
+          float a = smoothstep(.05, .14, max(d.r, max(d.g, d.b))) * texture2D(windMask, p).r;
+          color = mix(color, v, a);
         }
       }
       gl_FragColor = vec4(color, 1.);
     }`);
   const uniform = (name) => gl.getUniformLocation(program, name);
-  ["photo", "bare", "ivy", "depth", "leaves"].forEach((name, i) => gl.uniform1i(uniform(name), i));
+  ["photo", "bare", "ivy", "depth", "windMask", "windClip"].forEach((name, i) => gl.uniform1i(uniform(name), i));
 
   // textures: the photo already shown (2400 or 1200 px, as the browser picked it), then the layers
   let loaded = 0, leafPixels = null;
@@ -708,7 +695,7 @@ const scene = (() => {
   loadTexture(gl, 1, "noivy.webp", { onload: ready });
   loadTexture(gl, 2, "ivy.png", { onload: ready });
   loadTexture(gl, 3, "depth.png", { onload: (img) => (measureObjects(img), ready()) });
-  loadTexture(gl, 4, "leafph.png", { nearest: true, onload: ready });
+  loadTexture(gl, 4, "wind_mask.webp", { onload: ready });
   {
     const img = new Image();
     img.onload = () => {
@@ -719,8 +706,35 @@ const scene = (() => {
       g.drawImage(img, 0, 0, 240, 160);
       leafPixels = g.getImageData(0, 0, 240, 160).data;
     };
-    img.src = "vine_m.png";
+    img.src = "ivy.png";
   }
+
+  // the wind video (Unreal render of the SimpleGrassWind, a 4 s loop of the ivy area), on texture unit 5
+  const video = document.createElement("video");
+  Object.assign(video, { muted: true, loop: true, playsInline: true, preload: "auto" });
+  video.setAttribute("playsinline", "");
+  video.innerHTML = '<source src="wind.webm" type="video/webm"><source src="wind.mp4" type="video/mp4">';
+  const clipTexture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE5);
+  gl.bindTexture(gl.TEXTURE_2D, clipTexture);
+  for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+    [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  let clipReady = false;
+  const uploadClip = () => {
+    gl.activeTexture(gl.TEXTURE5);
+    gl.bindTexture(gl.TEXTURE_2D, clipTexture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+  };
+  // the still scene waits for the first frame of the video (at most 3 s), so the ivy never jumps
+  const clipLoaded = () => {
+    if (clipReady) return;
+    clipReady = true;
+    uploadClip();
+    ready();
+  };
+  video.addEventListener("loadeddata", clipLoaded, { once: true });
+  setTimeout(() => clipReady || (loaded++, request()), 3000);
 
   function measureObjects(img) {
     const W = 600, H = 400, c = document.createElement("canvas");
@@ -741,33 +755,37 @@ const scene = (() => {
     }
   }
 
-  // view direction (-1..1 per axis, eased towards the cursor) and gusts
+  // view direction (-1..1 per axis, eased towards the cursor) and the wind speed: the video plays while
+  // the cursor is over the ivy, then slows down and stops, so the leaves settle where they are
   const target = [0, 0], view = [0, 0];
-  const gusts = new Float32Array(GUSTS * 4).fill(-10);
-  let next = 0, lastGust = 0, lastX = 0, lastY = 0, raf = 0;
+  let speed = 0, lastNear = -10, raf = 0;
+  const WIND_HOLD = 1.2; // seconds the wind keeps blowing after the cursor leaves the ivy
   const request = () => raf || (raf = requestAnimationFrame(frame));
 
   function frame() {
     raf = 0;
-    if (bookIsOpen() || loaded < 5) return;
+    if (bookIsOpen() || loaded < 6) return;
     view[0] += (target[0] - view[0]) * 0.08;
     view[1] += (target[1] - view[1]) * 0.08;
     const settled = Math.abs(target[0] - view[0]) < 0.002 && Math.abs(target[1] - view[1]) < 0.002;
     if (settled) view.splice(0, 2, ...target);
-    const t = performance.now() / 1000;
-    let swaying = false;
-    for (let i = 0; i < GUSTS; i++) if (t - gusts[i * 4 + 2] < 2.5) swaying = true;
-    draw(t);
-    if (!settled || swaying) request();
+    const blowing = clipReady && performance.now() / 1000 - lastNear < WIND_HOLD;
+    speed = clamp(speed + (blowing ? 0.08 : -0.025), 0, 1);
+    if (speed > 0.08) {
+      video.playbackRate = speed;
+      if (video.paused) video.play().catch(() => {});
+      uploadClip();
+    } else if (!video.paused) video.pause();
+    draw();
+    if (!settled || blowing || speed > 0) request();
   }
 
-  function draw(t) {
+  function draw() {
     fitCanvas(canvas, isTouch ? 1.5 : 2, SCENE_W);
     gl.viewport(0, 0, canvas.width, canvas.height);
     const sx = -view[0] * SHIFT[0], sy = -view[1] * SHIFT[1], f = sceneScale();
     gl.uniform2f(uniform("offset"), sx / SCENE_W, sy / SCENE_H);
-    gl.uniform4fv(uniform("gusts"), gusts);
-    gl.uniform1f(uniform("time"), t);
+    gl.uniform1f(uniform("wind"), clipReady ? 1 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (!parallax) return;
     for (const [key, item] of Object.entries(items)) {
@@ -791,19 +809,14 @@ const scene = (() => {
     return false;
   };
 
-  stage.addEventListener("pointermove", (e) => {
+  const stir = (e) => {
     const r = canvas.getBoundingClientRect();
-    const u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
-    const t = performance.now() / 1000;
-    const dx = e.clientX - lastX, dy = e.clientY - lastY;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    if (t - lastGust < 0.09 || Math.hypot(dx, dy) < 2 || !nearLeaf(u, v)) return;
-    lastGust = t;
-    gusts.set([u, v, t, Math.atan2(dy, dx)], next * 4);
-    next = (next + 1) % GUSTS;
+    if (!nearLeaf((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)) return;
+    lastNear = performance.now() / 1000;
     request();
-  });
+  };
+  stage.addEventListener("pointermove", stir);
+  stage.addEventListener("pointerdown", stir);
   if (parallax) {
     addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
