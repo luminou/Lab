@@ -609,11 +609,13 @@ function drawAmbient() {
 // ---------------------------------------------------------------- the rendered scene
 
 // One WebGL pass draws the render and its ivy as two layers, from Unreal's passes:
-//   base.webp (the render), noivy.webp (the same render with the ivy hidden), ivy.png (its coverage),
+//   base.webp (the render), noivy.webp (the same render with the ivy hidden), ivy.png (red: its coverage,
+//   green: the same 3 px wider, covering its antialiased edges),
 //   depth.png (red: depth of the render, green: depth without the ivy).
 // On a computer every pixel shifts with the cursor according to its depth, and the layers above the
-// canvas follow the depth of their object. Over the ivy area (inside wind_mask.webp) the scene shows
-// wind.webm, the ivy in the wind rendered by Unreal, which plays while the cursor is over the ivy.
+// canvas follow the depth of their object. Near the cursor the ivy moves in the wind: wind_flow.webm holds,
+// for each frame of the Unreal wind render, where each pixel of the still render goes (optical flow), so the
+// leaves of the still render itself are moved, more or less depending on the distance to the cursor.
 const scene = (() => {
   const FOCUS = 0.8; // depth that stays still (the workbench)
   const SHIFT = [70, 42]; // scene px per unit of depth, horizontal and vertical
@@ -626,11 +628,11 @@ const scene = (() => {
   const program = quadProgram(gl, `
     precision highp float;
     varying vec2 vUv;
-    uniform sampler2D photo, bare, ivy, depth, windMask, windClip;
+    uniform sampler2D photo, bare, ivy, depth, windFlow;
     uniform vec3 stirs[16];         // where the cursor stirred the ivy: x, y (uv), strength
     uniform vec2 offset;           // depth shift in uv per unit of depth
     const float F = ${FOCUS.toFixed(2)};
-    const vec4 REGION = vec4(690. / 2400., 110. / 1600., 1070. / 2400., 1010. / 1600.); // area of the wind video
+    const vec4 REGION = vec4(690. / 2400., 110. / 1600., 1070. / 2400., 1010. / 1600.); // area of the wind flow
     const vec2 PX = vec2(3. / 2400., 3. / 1600.);
 
     // Marches from near to far: the first surface met along the shift is the one seen.
@@ -663,36 +665,29 @@ const scene = (() => {
       float ivyHere = texture2D(ivy, front).r;
       if (gapFront && !gapBack) { color = texture2D(bare, back).rgb; ivyHere = 0.; } // seen behind the ivy
 
-      // Wind near the cursor only. The still render stays everywhere else; around the points where the
-      // cursor stirred the ivy, it gives way to the wind video, drawn as a layer of its own: its leaves move,
-      // so they cannot follow the depth map of the still render. Under it, the scene without the ivy; the
-      // layer itself shifts with the smooth depth of the ivy (wind_mask.webp green). The video holds the
-      // ivy's colour in its top half and its coverage in its bottom half.
+      // Wind near the cursor only: the leaves of the still render are moved by the flow of the wind render,
+      // scaled by the strength w of the wind at this point, so they bend smoothly into the still ones.
+      // windFlow holds three grey planes over the ivy area: horizontal and vertical motion in px
+      // ((v - 128) / 6), and where a leaf of the still render has moved away in the wind ("hole").
       float w = 0.;
       for (int i = 0; i < 16; i++) {
         vec2 d = (vUv - stirs[i].xy) * vec2(1.5, 1.);
         w = max(w, stirs[i].z * smoothstep(.0105, .0025, dot(d, d)));
       }
-      vec2 pv = (vUv - REGION.xy) / REGION.zw;
+      vec2 pv = (front - REGION.xy) / REGION.zw;
       if (w > 0. && pv == clamp(pv, 0., 1.)) {
-        vec3 windy = color;
-        vec2 pb = (back - REGION.xy) / REGION.zw;
-        if (pb == clamp(pb, 0., 1.)) windy = mix(windy, texture2D(bare, back).rgb, texture2D(windMask, pb).r);
-        vec2 q = vUv;
-        if (dot(offset, offset) > 0.)
-          for (int i = 0; i < 3; i++) q = vUv - offset * (texture2D(windMask, clamp((q - REGION.xy) / REGION.zw, 0., 1.)).g - F);
-        vec2 p = (q - REGION.xy) / REGION.zw;
-        if (p == clamp(p, 0., 1.)) {
-          vec2 top = vec2(p.x, clamp(p.y, .001, .999) * .5);
-          float a = texture2D(windClip, top + vec2(0., .5)).r * texture2D(windMask, p).r;
-          windy = mix(windy, texture2D(windClip, top).rgb, a);
-        }
-        color = mix(color, windy, w);
+        float row = clamp(pv.y, .003, .997) / 3.;
+        vec2 flow = (vec2(texture2D(windFlow, vec2(pv.x, row)).r, texture2D(windFlow, vec2(pv.x, row + 1. / 3.)).r) * 255. - 128.) / 6.;
+        float hole = texture2D(windFlow, vec2(pv.x, row + 2. / 3.)).r;
+        vec2 s = front + w * flow / vec2(2400., 1600.);
+        vec3 under = mix(color, texture2D(bare, back).rgb, texture2D(ivy, front).g); // the scene without the still ivy and its soft edges
+        float a = texture2D(ivy, s).r * (1. - w * hole);
+        color = mix(color, mix(under, texture2D(photo, s).rgb, a), smoothstep(0., .15, w));
       }
       gl_FragColor = vec4(color, 1.);
     }`);
   const uniform = (name) => gl.getUniformLocation(program, name);
-  ["photo", "bare", "ivy", "depth", "windMask", "windClip"].forEach((name, i) => gl.uniform1i(uniform(name), i));
+  ["photo", "bare", "ivy", "depth", "unused", "windFlow"].forEach((name, i) => gl.uniform1i(uniform(name), i));
 
   // textures: the photo already shown (2400 or 1200 px, as the browser picked it), then the layers
   let loaded = 0, leafPixels = null;
@@ -705,7 +700,6 @@ const scene = (() => {
   loadTexture(gl, 1, "noivy.webp", { onload: ready });
   loadTexture(gl, 2, "ivy.png", { onload: ready });
   loadTexture(gl, 3, "depth.png", { onload: (img) => (measureObjects(img), ready()) });
-  loadTexture(gl, 4, "wind_mask.webp", { onload: ready });
   {
     const img = new Image();
     img.onload = () => {
@@ -719,11 +713,11 @@ const scene = (() => {
     img.src = "ivy.png";
   }
 
-  // the wind video (Unreal render of the SimpleGrassWind, 12 s of the ivy area played forward then backward), on texture unit 5
+  // the wind flow video (2.5 s of the Unreal SimpleGrassWind render, played forward then backward), on texture unit 5
   const video = document.createElement("video");
   Object.assign(video, { muted: true, loop: true, playsInline: true, preload: "auto" });
   video.setAttribute("playsinline", "");
-  video.innerHTML = '<source src="wind.webm?v=3" type="video/webm"><source src="wind.mp4?v=3" type="video/mp4">';
+  video.innerHTML = '<source src="wind_flow.webm?v=3" type="video/webm"><source src="wind_flow.mp4?v=3" type="video/mp4">';
   const clipTexture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE5);
   gl.bindTexture(gl.TEXTURE_2D, clipTexture);
@@ -783,7 +777,7 @@ const scene = (() => {
 
   function frame() {
     raf = 0;
-    if (bookIsOpen() || loaded < 6) return;
+    if (bookIsOpen() || loaded < 5) return;
     view[0] += (target[0] - view[0]) * 0.08;
     view[1] += (target[1] - view[1]) * 0.08;
     const settled = Math.abs(target[0] - view[0]) < 0.002 && Math.abs(target[1] - view[1]) < 0.002;
