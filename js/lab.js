@@ -608,17 +608,20 @@ function drawAmbient() {
 
 // ---------------------------------------------------------------- the rendered scene
 
-// One WebGL pass draws the render and its ivy as two layers, from Unreal's passes:
-//   base.webp (the render), noivy.webp (the same render with the ivy hidden), ivy.png (red: its coverage,
-//   green: the same 3 px wider, covering its antialiased edges),
-//   depth.png (red: depth of the render, green: depth without the ivy).
-// On a computer every pixel shifts with the cursor according to its depth, and the layers above the
-// canvas follow the depth of their object. Near the cursor the ivy moves in the wind: wind_flow.webm holds,
-// for each frame of the Unreal wind render, where each pixel of the still render goes (optical flow), so the
-// leaves of the still render itself are moved, more or less depending on the distance to the cursor.
+// One WebGL pass draws the render from Unreal's passes, in two layers:
+//   the scene without the ivy: base.webp (the render), with noivy.webp (the render with the ivy hidden)
+//     under the ivy, shifted by depth.png green (the depth without the ivy);
+//   the ivy on top: base.webp inside ivy.png red (its coverage), shifted as one piece by depth.png blue
+//     (a smooth depth of the ivy), so that a leaf never tears apart.
+// ivy.png green is the coverage a few px wider, to hide the soft edges of the still leaves when they move;
+// depth.png red is the depth of the render, used by the layers above the canvas.
+// On a computer, every pixel shifts with the cursor according to its depth. Near the cursor, the ivy moves
+// in the wind: wind_flow.webm holds, for each frame of the Unreal wind render, how each pixel of the still
+// ivy moves (optical flow), scaled down smoothly away from the cursor.
 const scene = (() => {
   const FOCUS = 0.8; // depth that stays still (the workbench)
   const SHIFT = [70, 42]; // scene px per unit of depth, horizontal and vertical
+  const STIRS = 16; // points where the cursor stirred the ivy
   const state = { refresh() {} };
   const canvas = $("scene");
   const gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false });
@@ -629,24 +632,24 @@ const scene = (() => {
     precision highp float;
     varying vec2 vUv;
     uniform sampler2D photo, bare, ivy, depth, windFlow;
-    uniform vec3 stirs[16];         // where the cursor stirred the ivy: x, y (uv), strength
     uniform vec2 offset;           // depth shift in uv per unit of depth
+    uniform vec3 stirs[${STIRS}];  // where the cursor stirred the ivy: x, y (uv), strength
     const float F = ${FOCUS.toFixed(2)};
-    const vec4 REGION = vec4(690. / 2400., 110. / 1600., 1070. / 2400., 1010. / 1600.); // area of the wind flow
-    const vec2 PX = vec2(3. / 2400., 3. / 1600.);
+    const vec2 SCENE = vec2(${SCENE_W}., ${SCENE_H}.);
+    const vec4 FLOW_AREA = vec4(690., 110., 1070., 1010.) / SCENE.xyxy; // ivy area covered by windFlow
+    const vec2 PX = 3. / SCENE;
 
-    // Marches from near to far: the first surface met along the shift is the one seen.
-    // A large jump (m - d) is a gap uncovered behind an object: gap is set and the pixel beside it returned.
-    vec2 march(vec2 u, vec4 channel, out bool gap) {
-      gap = false;
+    // Marches from near to far through the depth without the ivy: the first surface met along the shift is
+    // the one seen. A large jump is a gap uncovered behind an object: the pixel beside it is returned.
+    vec2 march(vec2 u) {
       vec2 s = u;
-      float pd = 1., pm = dot(texture2D(depth, u - offset * (1. - F)), channel);
+      float pd = 1., pm = texture2D(depth, u - offset * (1. - F)).g;
       for (int i = 1; i <= 64; i++) {
         float d = 1. - float(i) / 64.;
         vec2 q = u - offset * (d - F);
-        float m = dot(texture2D(depth, q), channel);
+        float m = texture2D(depth, q).g;
         if (m >= d) {
-          if (m - d > .035) { gap = true; return s - normalize(offset) * PX * 1.7; }
+          if (m - d > .035) return s - normalize(offset) * PX * 1.7;
           return u - offset * (mix(pd, d, clamp((pm - pd) / ((pm - pd) - (m - d)), 0., 1.)) - F);
         }
         pd = d; pm = m; s = q;
@@ -654,43 +657,48 @@ const scene = (() => {
       return s;
     }
 
-    void main() {
-      vec2 front = vUv, back = vUv;
-      bool gapFront = false, gapBack = false;
-      if (dot(offset, offset) > 0.) {
-        front = march(vUv, vec4(1., 0., 0., 0.), gapFront);
-        back = march(vUv, vec4(0., 1., 0., 0.), gapBack);
-      }
-      vec3 color = texture2D(photo, front).rgb;
-      float ivyHere = texture2D(ivy, front).r;
-      if (gapFront && !gapBack) { color = texture2D(bare, back).rgb; ivyHere = 0.; } // seen behind the ivy
+    // windFlow holds three grey planes over FLOW_AREA: horizontal and vertical motion in px
+    // ((v - 128) / 6), and where a still leaf has moved away in the wind
+    vec3 windAt(vec2 p) {
+      float row = clamp(p.y, .003, .997) / 3.;
+      vec2 flow = (vec2(texture2D(windFlow, vec2(p.x, row)).r, texture2D(windFlow, vec2(p.x, row + 1. / 3.)).r) * 255. - 128.) / 6.;
+      return vec3(flow / SCENE, texture2D(windFlow, vec2(p.x, row + 2. / 3.)).r);
+    }
 
-      // Wind near the cursor only: the leaves of the still render are moved by the flow of the wind render,
-      // scaled by the strength w of the wind at this point, so they bend smoothly into the still ones.
-      // windFlow holds three grey planes over the ivy area: horizontal and vertical motion in px
-      // ((v - 128) / 6), and where a leaf of the still render has moved away in the wind ("hole").
+    void main() {
+      bool shifted = dot(offset, offset) > 0.;
+
+      // the scene without the ivy
+      vec2 back = shifted ? march(vUv) : vUv;
+      vec3 color = mix(texture2D(photo, back).rgb, texture2D(bare, back).rgb, texture2D(ivy, back).g);
+
+      // the ivy, shifted as one piece
+      vec2 q = vUv;
+      if (shifted) for (int i = 0; i < 3; i++) q = vUv - offset * (texture2D(depth, q).b - F);
+
+      // the wind, at the strength it blows here
       float w = 0.;
-      for (int i = 0; i < 16; i++) {
+      for (int i = 0; i < ${STIRS}; i++) {
         vec2 d = (vUv - stirs[i].xy) * vec2(1.5, 1.);
         w = max(w, stirs[i].z * smoothstep(.0105, .0025, dot(d, d)));
       }
-      vec2 pv = (front - REGION.xy) / REGION.zw;
-      if (w > 0. && pv == clamp(pv, 0., 1.)) {
-        float row = clamp(pv.y, .003, .997) / 3.;
-        vec2 flow = (vec2(texture2D(windFlow, vec2(pv.x, row)).r, texture2D(windFlow, vec2(pv.x, row + 1. / 3.)).r) * 255. - 128.) / 6.;
-        float hole = texture2D(windFlow, vec2(pv.x, row + 2. / 3.)).r;
-        vec2 s = front + w * flow / vec2(2400., 1600.);
-        vec3 under = mix(color, texture2D(bare, back).rgb, texture2D(ivy, front).g); // the scene without the still ivy and its soft edges
-        float a = texture2D(ivy, s).r * (1. - w * hole);
-        color = mix(color, mix(under, texture2D(photo, s).rgb, a), smoothstep(0., .15, w));
+      vec2 s = q;
+      float kept = 1.;
+      vec2 p = (q - FLOW_AREA.xy) / FLOW_AREA.zw;
+      if (w > 0. && p == clamp(p, 0., 1.)) {
+        vec3 wind = windAt(p);
+        s = q + w * wind.xy;
+        kept = 1. - w * wind.z;
       }
-      gl_FragColor = vec4(color, 1.);
+      float a = texture2D(ivy, s).r * kept;
+      if (texture2D(depth, back).g > texture2D(depth, s).r + .03) a = 0.; // an object stands in front of the leaf
+      gl_FragColor = vec4(mix(color, texture2D(photo, s).rgb, a), 1.);
     }`);
   const uniform = (name) => gl.getUniformLocation(program, name);
-  ["photo", "bare", "ivy", "depth", "unused", "windFlow"].forEach((name, i) => gl.uniform1i(uniform(name), i));
+  ["photo", "bare", "ivy", "depth", "windFlow"].forEach((name, i) => gl.uniform1i(uniform(name), i));
 
   // textures: the photo already shown (2400 or 1200 px, as the browser picked it), then the layers
-  let loaded = 0, leafPixels = null;
+  let loaded = 0, ivyPixels = null;
   const depthOf = {}; // object key -> median depth inside its zone
   const ready = () => (++loaded, request());
   const photo = $("base");
@@ -698,53 +706,40 @@ const scene = (() => {
   if (photo.complete && photo.naturalWidth) usePhoto();
   else photo.addEventListener("load", usePhoto, { once: true });
   loadTexture(gl, 1, "noivy.webp", { onload: ready });
-  loadTexture(gl, 2, "ivy.png", { onload: ready });
-  loadTexture(gl, 3, "depth.png", { onload: (img) => (measureObjects(img), ready()) });
-  {
-    const img = new Image();
-    img.onload = () => {
+  loadTexture(gl, 2, "ivy.png", {
+    onload: (img) => {
+      // a small copy of the ivy coverage, to know whether the cursor is over the ivy
       const c = document.createElement("canvas");
       c.width = 240;
       c.height = 160;
       const g = c.getContext("2d");
       g.drawImage(img, 0, 0, 240, 160);
-      leafPixels = g.getImageData(0, 0, 240, 160).data;
-    };
-    img.src = "ivy.png";
-  }
+      ivyPixels = g.getImageData(0, 0, 240, 160).data;
+      ready();
+    },
+  });
+  loadTexture(gl, 3, "depth.png", { onload: (img) => (measureObjects(img), ready()) });
 
-  // the wind flow video (2.5 s of the Unreal SimpleGrassWind render, played forward then backward), on texture unit 5
-  const video = document.createElement("video");
-  Object.assign(video, { muted: true, loop: true, playsInline: true, preload: "auto" });
-  video.setAttribute("playsinline", "");
-  video.innerHTML = '<source src="wind_flow.webm?v=3" type="video/webm"><source src="wind_flow.mp4?v=3" type="video/mp4">';
-  const clipTexture = gl.createTexture();
-  gl.activeTexture(gl.TEXTURE5);
-  gl.bindTexture(gl.TEXTURE_2D, clipTexture);
+  // the wind: 2.5 s of the Unreal render as flow, played forward then backward, on texture unit 4
+  const flow = document.createElement("video");
+  Object.assign(flow, { muted: true, loop: true, playsInline: true, preload: "auto" });
+  flow.setAttribute("playsinline", "");
+  flow.innerHTML = '<source src="wind_flow.webm?v=3" type="video/webm"><source src="wind_flow.mp4?v=3" type="video/mp4">';
+  const flowTexture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE4);
+  gl.bindTexture(gl.TEXTURE_2D, flowTexture);
   for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
     [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-  let clipReady = false;
-  const uploadClip = () => {
-    gl.activeTexture(gl.TEXTURE5);
-    gl.bindTexture(gl.TEXTURE_2D, clipTexture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+  let flowReady = false;
+  const uploadFlow = () => {
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, flowTexture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, flow);
   };
-  // the still scene waits for the first frame of the video (at most 3 s), so the ivy never jumps
-  const clipLoaded = () => {
-    if (clipReady) return;
-    clipReady = true;
-    video.pause();
-    uploadClip();
-    if (!waited) ready();
-    else request();
-  };
-  video.addEventListener("loadeddata", clipLoaded, { once: true });
-  // phones often wait for play() before loading a video: start it muted, then stop it at its first frame
-  const wake = () => video.play().then(() => clipReady || video.pause(), () => {});
-  wake();
-  let waited = false;
-  setTimeout(() => clipReady || ((waited = true), loaded++, request()), 3000);
+  flow.addEventListener("loadeddata", () => (flowReady = true), { once: true });
+  // phones often load a video only once it plays: start it muted, then stop it
+  flow.play().then(() => stirPoints.length || flow.pause(), () => {});
 
   function measureObjects(img) {
     const W = 600, H = 400, c = document.createElement("canvas");
@@ -765,34 +760,37 @@ const scene = (() => {
     }
   }
 
-  // view direction (-1..1 per axis, eased towards the cursor)
-  const target = [0, 0], view = [0, 0];
-  // Points where the cursor stirred the ivy: x, y (uv), last time, first time. Each keeps the wind blowing around it for
-  // STIR_HOLD seconds, then lets it settle over STIR_FADE seconds. No wind while an object is hovered:
-  // its hover animation was rendered with the ivy still.
+  // View direction (-1..1 per axis, eased towards the cursor), and the points where the cursor stirred the
+  // ivy: [x, y (uv), last time, first time]. Around each point the wind rises in 0.3 s, blows STIR_HOLD
+  // seconds after the cursor's last pass, then settles in STIR_FADE seconds. It stops while an object is
+  // hovered, because the hover animations were rendered with the ivy still.
   const STIR_HOLD = 0.8, STIR_FADE = 0.8;
-  const stirPoints = [], stirs = new Float32Array(48);
-  let calm = 1, raf = 0;
+  const target = [0, 0], view = [0, 0];
+  const stirPoints = [], stirs = new Float32Array(STIRS * 3);
+  let allowed = 1, raf = 0;
   const request = () => raf || (raf = requestAnimationFrame(frame));
 
   function frame() {
     raf = 0;
-    if (bookIsOpen() || loaded < 5) return;
+    if (bookIsOpen() || loaded < 4) return;
     view[0] += (target[0] - view[0]) * 0.08;
     view[1] += (target[1] - view[1]) * 0.08;
     const settled = Math.abs(target[0] - view[0]) < 0.002 && Math.abs(target[1] - view[1]) < 0.002;
     if (settled) view.splice(0, 2, ...target);
+
     const now = performance.now() / 1000;
-    calm = clamp(calm + (current ? -0.08 : 0.08), 0, 1);
+    allowed = clamp(allowed + (current ? -0.08 : 0.08), 0, 1);
     while (stirPoints.length && now - stirPoints[0][2] > STIR_HOLD + STIR_FADE) stirPoints.shift();
     stirs.fill(0);
-    stirPoints.forEach(([u, v, t0, born], i) =>
-      stirs.set([u, v, calm * clamp((now - born) / 0.3, 0, 1) * clamp(1 - (now - t0 - STIR_HOLD) / STIR_FADE, 0, 1)], i * 3));
-    const blowing = clipReady && stirPoints.length > 0 && calm > 0;
-    if (blowing) {
-      if (video.paused) video.play().catch(() => {});
-      uploadClip();
-    } else if (clipReady && !video.paused) video.pause();
+    if (flowReady)
+      stirPoints.forEach(([u, v, last, first], i) => {
+        const rise = clamp((now - first) / 0.3, 0, 1), fade = clamp(1 - (now - last - STIR_HOLD) / STIR_FADE, 0, 1);
+        stirs.set([u, v, allowed * rise * fade], i * 3);
+      });
+    if (flowReady && stirPoints.length) {
+      if (flow.paused) flow.play().catch(() => {});
+      uploadFlow();
+    } else if (flowReady && !flow.paused) flow.pause();
     draw();
     if (!settled || stirPoints.length) request();
   }
@@ -802,7 +800,7 @@ const scene = (() => {
     gl.viewport(0, 0, canvas.width, canvas.height);
     const sx = -view[0] * SHIFT[0], sy = -view[1] * SHIFT[1], f = sceneScale();
     gl.uniform2f(uniform("offset"), sx / SCENE_W, sy / SCENE_H);
-    gl.uniform3fv(uniform("stirs"), clipReady ? stirs : stirs.fill(0));
+    gl.uniform3fv(uniform("stirs"), stirs);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (!parallax) return;
     for (const [key, item] of Object.entries(items)) {
@@ -816,13 +814,13 @@ const scene = (() => {
     $("aura").style.translate = `${(sx * dz * f).toFixed(2)}px ${(sy * dz * f).toFixed(2)}px`;
   }
 
-  const nearLeaf = (u, v) => {
-    if (!leafPixels) return false;
+  const overIvy = (u, v) => {
+    if (!ivyPixels) return false;
     const R = isTouch ? 12 : 6; // a finger is less precise than a cursor
     for (let dy = -R; dy <= R; dy += 3)
       for (let dx = -R; dx <= R; dx += 3) {
         const x = Math.round(u * 240) + dx, y = Math.round(v * 160) + dy;
-        if (x >= 0 && y >= 0 && x < 240 && y < 160 && leafPixels[(y * 240 + x) * 4] > 100) return true;
+        if (x >= 0 && y >= 0 && x < 240 && y < 160 && ivyPixels[(y * 240 + x) * 4] > 100) return true;
       }
     return false;
   };
@@ -830,19 +828,19 @@ const scene = (() => {
   const stir = (e) => {
     const r = canvas.getBoundingClientRect();
     const u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
-    if (current || !nearLeaf(u, v)) return;
+    if (current || !overIvy(u, v)) return;
     const now = performance.now() / 1000, last = stirPoints[stirPoints.length - 1];
     if (last && Math.hypot((u - last[0]) * 1.5, v - last[1]) < 0.03) last[2] = now; // still near the last point
     else {
       stirPoints.push([u, v, now, now]);
-      if (stirPoints.length > 16) stirPoints.shift();
+      if (stirPoints.length > STIRS) stirPoints.shift();
     }
-    if (video.paused) video.play().catch(() => {}); // inside the touch itself, which phones require
+    if (flow.paused) flow.play().catch(() => {}); // inside the touch itself, which phones require
     request();
   };
-
   stage.addEventListener("pointermove", stir);
   stage.addEventListener("pointerdown", stir);
+
   if (parallax) {
     addEventListener("pointermove", (e) => {
       if (e.pointerType !== "mouse") return;
