@@ -730,11 +730,17 @@ const scene = (() => {
   const clipLoaded = () => {
     if (clipReady) return;
     clipReady = true;
+    if (!blowingNow()) video.pause();
     uploadClip();
-    ready();
+    if (!waited) ready();
+    else request();
   };
   video.addEventListener("loadeddata", clipLoaded, { once: true });
-  setTimeout(() => clipReady || (loaded++, request()), 3000);
+  // phones often wait for play() before loading a video: start it muted, then stop it at its first frame
+  const wake = () => video.play().then(() => clipReady || video.pause(), () => {});
+  wake();
+  let waited = false;
+  setTimeout(() => clipReady || ((waited = true), loaded++, request()), 3000);
 
   function measureObjects(img) {
     const W = 600, H = 400, c = document.createElement("canvas");
@@ -760,6 +766,9 @@ const scene = (() => {
   const target = [0, 0], view = [0, 0];
   let speed = 0, lastNear = -10, raf = 0;
   const WIND_HOLD = 1.2; // seconds the wind keeps blowing after the cursor leaves the ivy
+  function blowingNow() {
+    return performance.now() / 1000 - lastNear < WIND_HOLD;
+  }
   const request = () => raf || (raf = requestAnimationFrame(frame));
 
   function frame() {
@@ -769,13 +778,13 @@ const scene = (() => {
     view[1] += (target[1] - view[1]) * 0.08;
     const settled = Math.abs(target[0] - view[0]) < 0.002 && Math.abs(target[1] - view[1]) < 0.002;
     if (settled) view.splice(0, 2, ...target);
-    const blowing = clipReady && performance.now() / 1000 - lastNear < WIND_HOLD;
+    const blowing = clipReady && blowingNow();
     speed = clamp(speed + (blowing ? 0.08 : -0.025), 0, 1);
-    if (speed > 0.08) {
-      video.playbackRate = speed;
+    if (blowing || speed > 0.08) {
+      video.playbackRate = Math.max(speed, 0.1);
       if (video.paused) video.play().catch(() => {});
       uploadClip();
-    } else if (!video.paused) video.pause();
+    } else if (clipReady && !video.paused) video.pause();
     draw();
     if (!settled || blowing || speed > 0) request();
   }
@@ -801,8 +810,9 @@ const scene = (() => {
 
   const nearLeaf = (u, v) => {
     if (!leafPixels) return false;
-    for (let dy = -6; dy <= 6; dy += 3)
-      for (let dx = -6; dx <= 6; dx += 3) {
+    const R = isTouch ? 12 : 6; // a finger is less precise than a cursor
+    for (let dy = -R; dy <= R; dy += 3)
+      for (let dx = -R; dx <= R; dx += 3) {
         const x = Math.round(u * 240) + dx, y = Math.round(v * 160) + dy;
         if (x >= 0 && y >= 0 && x < 240 && y < 160 && leafPixels[(y * 240 + x) * 4] > 100) return true;
       }
@@ -813,6 +823,7 @@ const scene = (() => {
     const r = canvas.getBoundingClientRect();
     if (!nearLeaf((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)) return;
     lastNear = performance.now() / 1000;
+    if (video.paused) video.play().catch(() => {}); // inside the touch itself, which phones require
     request();
   };
   stage.addEventListener("pointermove", stir);
