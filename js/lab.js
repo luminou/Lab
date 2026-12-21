@@ -407,7 +407,7 @@ function buildScene() {
   buildList();
   for (const key in PROJECTS) new Image().src = `thumbs/${key}.webp`; // tooltips ready before the first hover
   requestAnimationFrame(tick);
-  parallax.refresh();
+  scene.refresh();
 }
 
 // ---------------------------------------------------------------- tooltip
@@ -606,53 +606,121 @@ function drawAmbient() {
   g.fillRect(0, 0, W, H);
 }
 
-// ---------------------------------------------------------------- depth parallax (computer only)
+// ---------------------------------------------------------------- the rendered scene
 
-// Each pixel of the render shifts with the cursor according to Unreal's depth map (depth.png,
-// red: scene, green: scene without the ivy). The layers above it follow the depth of their object.
-const parallax = (() => {
+// One WebGL pass draws the render and its ivy as two layers, from Unreal's passes:
+//   base.webp (the render), noivy.webp (the same render with the ivy hidden), ivy.png (its coverage),
+//   depth.png (red: depth of the render, green: depth without the ivy).
+// On a computer every pixel shifts with the cursor according to its depth, and the layers above the
+// canvas follow the depth of their object. Everywhere, leaves near the cursor sway in small damped waves;
+// leafph.png holds the phase, direction, amplitude and extent of each leaf over the ivy region.
+const scene = (() => {
   const FOCUS = 0.8; // depth that stays still (the workbench)
   const SHIFT = [70, 42]; // scene px per unit of depth, horizontal and vertical
-  const state = { offset: [0, 0], focus: FOCUS, refresh() {} };
-  const canvas = $("deep");
-  const gl = !isTouch && !reducedMotion && canvas.getContext("webgl", { alpha: false, antialias: false });
+  const GUSTS = 8;
+  const state = { refresh() {} };
+  const canvas = $("scene");
+  const gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false });
   if (!gl) return state;
+  const parallax = !isTouch && !reducedMotion;
 
-  // Marches from near to far: the first surface met along the shift is the one seen.
-  // A large jump (m - d) means a gap uncovered behind an object: it is filled with the background beside it.
   const program = quadProgram(gl, `
     precision highp float;
     varying vec2 vUv;
-    uniform sampler2D photo, depth;
-    uniform vec2 offset;
+    uniform sampler2D photo, bare, ivy, depth, leaves;
+    uniform vec4 gusts[${GUSTS}];  // x, y, start time, direction
+    uniform float time;
+    uniform vec2 offset;           // depth shift in uv per unit of depth
     const float F = ${FOCUS.toFixed(2)};
-    void main() {
-      vec2 s = vUv;
-      float pd = 1., pm = texture2D(depth, vUv - offset * (1. - F)).r;
+    const vec4 REGION = vec4(690. / 2400., 110. / 1600., 1070. / 2400., 1010. / 1600.); // area of leafph.png
+    const vec2 PX = vec2(3. / 2400., 3. / 1600.);
+
+    // Marches from near to far: the first surface met along the shift is the one seen.
+    // A large jump (m - d) is a gap uncovered behind an object: gap is set and the pixel beside it returned.
+    vec2 march(vec2 u, vec4 channel, out bool gap) {
+      gap = false;
+      vec2 s = u;
+      float pd = 1., pm = dot(texture2D(depth, u - offset * (1. - F)), channel);
       for (int i = 1; i <= 64; i++) {
         float d = 1. - float(i) / 64.;
-        vec2 q = vUv - offset * (d - F);
-        float m = texture2D(depth, q).r;
+        vec2 q = u - offset * (d - F);
+        float m = dot(texture2D(depth, q), channel);
         if (m >= d) {
-          if (m - d > .035) s -= normalize(offset) * vec2(5. / 2400., 5. / 1600.);
-          else s = vUv - offset * (mix(pd, d, clamp((pm - pd) / ((pm - pd) - (m - d)), 0., 1.)) - F);
-          break;
+          if (m - d > .035) { gap = true; return s - normalize(offset) * PX * 1.7; }
+          return u - offset * (mix(pd, d, clamp((pm - pd) / ((pm - pd) - (m - d)), 0., 1.)) - F);
         }
         pd = d; pm = m; s = q;
       }
-      gl_FragColor = vec4(texture2D(photo, s).rgb, 1.);
-    }`);
-  gl.uniform1i(gl.getUniformLocation(program, "photo"), 0);
-  gl.uniform1i(gl.getUniformLocation(program, "depth"), 1);
-  const uOffset = gl.getUniformLocation(program, "offset");
+      return s;
+    }
 
-  let loaded = 0;
+    vec4 leafAt(vec2 uv) {
+      vec2 p = (uv - REGION.xy) / REGION.zw;
+      return p == clamp(p, 0., 1.) ? texture2D(leaves, p) : vec4(0.);
+    }
+
+    void main() {
+      vec2 front = vUv, back = vUv;
+      bool gapFront = false, gapBack = false;
+      if (dot(offset, offset) > 0.) {
+        front = march(vUv, vec4(1., 0., 0., 0.), gapFront);
+        back = march(vUv, vec4(0., 1., 0., 0.), gapBack);
+      }
+      vec3 color = texture2D(photo, front).rgb;
+      float ivyHere = texture2D(ivy, front).r;
+      if (gapFront && !gapBack) { color = texture2D(bare, back).rgb; ivyHere = 0.; } // seen behind the ivy
+
+      // swaying leaves: the leaf at this point (or within 3 px) and the sum of the recent gusts
+      vec4 leaf = leafAt(front);
+      for (int j = 0; j < 4; j++) {
+        vec4 l = leafAt(front + PX * vec2(j < 2 ? -1. : 1., mod(float(j), 2.) < .5 ? -1. : 1.));
+        if (leaf.a < .5 && l.a >= .5) leaf = l;
+      }
+      if (leaf.a >= .5) {
+        vec2 dir = vec2(cos(leaf.g * 6.283), sin(leaf.g * 6.283)), off = vec2(0.);
+        for (int i = 0; i < ${GUSTS}; i++) {
+          vec4 g = gusts[i];
+          float age = time - g.z;
+          if (age < 0. || age > 2.5) continue;
+          vec2 d = (front - g.xy) * vec2(1.5, 1.);
+          float wave = sin(age * 11. + leaf.r * 6.283) * exp(-age * 1.8) * smoothstep(0., .08, age);
+          off += exp(-dot(d, d) / .012) * wave * dir * .003 * leaf.b;
+        }
+        if (dot(off, off) > 1e-9) {
+          // what the leaf uncovers: the render without ivy where the ivy was, the surface itself elsewhere
+          vec3 behind = ivyHere > .01 ? texture2D(bare, back).rgb : color;
+          color = mix(behind, texture2D(photo, front + off).rgb, texture2D(ivy, front + off).r);
+        }
+      }
+      gl_FragColor = vec4(color, 1.);
+    }`);
+  const uniform = (name) => gl.getUniformLocation(program, name);
+  ["photo", "bare", "ivy", "depth", "leaves"].forEach((name, i) => gl.uniform1i(uniform(name), i));
+
+  // textures: the photo already shown (2400 or 1200 px, as the browser picked it), then the layers
+  let loaded = 0, leafPixels = null;
   const depthOf = {}; // object key -> median depth inside its zone
+  const ready = () => (++loaded, request());
   const photo = $("base");
-  const usePhoto = () => loadTexture(gl, 0, photo.currentSrc || photo.src, { onload: () => (++loaded, kick()) });
+  const usePhoto = () => loadTexture(gl, 0, photo.currentSrc || photo.src, { onload: ready });
   if (photo.complete && photo.naturalWidth) usePhoto();
   else photo.addEventListener("load", usePhoto, { once: true });
-  loadTexture(gl, 1, "depth.png", { onload: (img) => (++loaded, measureObjects(img), kick()) });
+  loadTexture(gl, 1, "noivy.webp", { onload: ready });
+  loadTexture(gl, 2, "ivy.png", { onload: ready });
+  loadTexture(gl, 3, "depth.png", { onload: (img) => (measureObjects(img), ready()) });
+  loadTexture(gl, 4, "leafph.png", { nearest: true, onload: ready });
+  {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = 240;
+      c.height = 160;
+      const g = c.getContext("2d");
+      g.drawImage(img, 0, 0, 240, 160);
+      leafPixels = g.getImageData(0, 0, 240, 160).data;
+    };
+    img.src = "vine_m.png";
+  }
 
   function measureObjects(img) {
     const W = 600, H = 400, c = document.createElement("canvas");
@@ -667,182 +735,61 @@ const parallax = (() => {
       g.setTransform(W / SCENE_W, 0, 0, H / SCENE_H, 0, 0);
       g.fill(new Path2D(zone.d));
       const inside = g.getImageData(0, 0, W, H).data, values = [];
-      for (let i = 3; i < inside.length; i += 4) if (inside[i] > 128) values.push(depth[i - 3]);
+      for (let i = 3; i < inside.length; i += 4) if (inside[i] > 128) values.push(depth[i - 3]); // red channel
       values.sort((a, b) => a - b);
       depthOf[key] = values.length ? values[values.length >> 1] / 255 : FOCUS;
     }
   }
 
-  // view direction: -1..1 per axis, eased towards the cursor
+  // view direction (-1..1 per axis, eased towards the cursor) and gusts
   const target = [0, 0], view = [0, 0];
-  let raf = 0;
-  const kick = () => raf || (raf = requestAnimationFrame(step));
-  function step() {
+  const gusts = new Float32Array(GUSTS * 4).fill(-10);
+  let next = 0, lastGust = 0, lastX = 0, lastY = 0, raf = 0;
+  const request = () => raf || (raf = requestAnimationFrame(frame));
+
+  function frame() {
     raf = 0;
+    if (bookIsOpen() || loaded < 5) return;
     view[0] += (target[0] - view[0]) * 0.08;
     view[1] += (target[1] - view[1]) * 0.08;
     const settled = Math.abs(target[0] - view[0]) < 0.002 && Math.abs(target[1] - view[1]) < 0.002;
     if (settled) view.splice(0, 2, ...target);
-    if (bookIsOpen()) return;
-    render();
-    if (!settled) kick();
+    const t = performance.now() / 1000;
+    let swaying = false;
+    for (let i = 0; i < GUSTS; i++) if (t - gusts[i * 4 + 2] < 2.5) swaying = true;
+    draw(t);
+    if (!settled || swaying) request();
   }
 
-  function render() {
-    if (loaded < 2) return;
-    fitCanvas(canvas, 2, SCENE_W);
+  function draw(t) {
+    fitCanvas(canvas, isTouch ? 1.5 : 2, SCENE_W);
     gl.viewport(0, 0, canvas.width, canvas.height);
     const sx = -view[0] * SHIFT[0], sy = -view[1] * SHIFT[1], f = sceneScale();
-    state.offset = [sx / SCENE_W, sy / SCENE_H];
-    gl.uniform2fv(uOffset, state.offset);
+    gl.uniform2f(uniform("offset"), sx / SCENE_W, sy / SCENE_H);
+    gl.uniform4fv(uniform("gusts"), gusts);
+    gl.uniform1f(uniform("time"), t);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (!parallax) return;
     for (const [key, item] of Object.entries(items)) {
       const dz = (depthOf[key] ?? FOCUS) - FOCUS, x = sx * dz, y = sy * dz;
-      const t = `translate(${x.toFixed(2)} ${y.toFixed(2)})`;
-      item.outline.setAttribute("transform", t);
-      item.zone.setAttribute("transform", t);
+      const tr = `translate(${x.toFixed(2)} ${y.toFixed(2)})`;
+      item.outline.setAttribute("transform", tr);
+      item.zone.setAttribute("transform", tr);
       if (item.anim) item.anim.el.style.translate = `${(x * f).toFixed(2)}px ${(y * f).toFixed(2)}px`;
     }
     const dz = (depthOf.vfx ?? FOCUS) - FOCUS;
     $("aura").style.translate = `${(sx * dz * f).toFixed(2)}px ${(sy * dz * f).toFixed(2)}px`;
   }
 
-  addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse") return;
-    target[0] = clamp((e.clientX / viewW()) * 2 - 1, -1, 1);
-    target[1] = clamp((e.clientY / viewH()) * 2 - 1, -1, 1);
-    kick();
-  });
-  document.documentElement.addEventListener("mouseleave", () => {
-    target[0] = target[1] = 0;
-    kick();
-  });
-  new ResizeObserver(render).observe(canvas);
-  state.refresh = render;
-  return state;
-})();
-
-// ---------------------------------------------------------------- ivy stirred by the cursor
-
-// Leaves near the cursor sway in small damped waves. leafph.png holds per-leaf phase, direction,
-// amplitude and coverage over the ivy region; novine.webp is the render without the ivy.
-(() => {
-  const canvas = $("vine");
-  const gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true });
-  if (!gl) return;
-  const GUSTS = 8;
-  const program = quadProgram(gl, `
-    precision highp float;
-    varying vec2 vUv;
-    uniform sampler2D photo, mask, bare, leaves, depth;
-    uniform vec4 gusts[${GUSTS}];   // x, y, start time, direction
-    uniform float time;
-    uniform vec2 offset;           // parallax shift, zero on touch screens
-    const float F = ${parallax.focus.toFixed(2)};
-    const vec4 REGION = vec4(690. / 2400., 110. / 1600., 1070. / 2400., 1010. / 1600.);
-    const vec2 PX = vec2(3. / 2400., 3. / 1600.);
-    bool gap = false;
-
-    // same march as the parallax pass; channel picks the depth with (red) or without (green) the ivy
-    vec2 shifted(vec2 u, vec4 channel) {
-      vec2 s = u;
-      float pd = 1., pm = dot(texture2D(depth, u - offset * (1. - F)), channel);
-      for (int i = 1; i <= 64; i++) {
-        float d = 1. - float(i) / 64.;
-        vec2 q = u - offset * (d - F);
-        float m = dot(texture2D(depth, q), channel);
-        if (m >= d) {
-          if (m - d > .035) { gap = true; return s; }
-          return u - offset * (mix(pd, d, clamp((pm - pd) / ((pm - pd) - (m - d)), 0., 1.)) - F);
-        }
-        pd = d; pm = m; s = q;
-      }
-      return s;
-    }
-    vec4 leafAt(vec2 uv) { return texture2D(leaves, (uv - REGION.xy) / REGION.zw); }
-
-    void main() {
-      bool moved = dot(offset, offset) > 0.;
-      vec2 uv = moved ? shifted(vUv, vec4(1., 0., 0., 0.)) : vUv;
-      if (gap) discard;
-      vec4 leaf = leafAt(uv);
-      for (int j = 0; j < 4; j++) { // the soft edge of a leaf belongs to it
-        vec4 l = leafAt(uv + PX * vec2(j < 2 ? -1. : 1., mod(float(j), 2.) < .5 ? -1. : 1.));
-        if (leaf.a < .5 && l.a >= .5) leaf = l;
-      }
-      if (leaf.a < .5) discard;
-
-      vec2 dir = vec2(cos(leaf.g * 6.283), sin(leaf.g * 6.283)), off = vec2(0.);
-      for (int i = 0; i < ${GUSTS}; i++) {
-        vec4 g = gusts[i];
-        float age = time - g.z;
-        if (age < 0. || age > 2.5) continue;
-        vec2 d = (uv - g.xy) * vec2(1.5, 1.);
-        float reach = exp(-dot(d, d) / .012);
-        float wave = sin(age * 11. + leaf.r * 6.283) * exp(-age * 1.8) * smoothstep(0., .08, age);
-        off += reach * wave * dir * .003 * leaf.b;
-      }
-      if (dot(off, off) < 1e-9) discard;
-
-      // where the leaf rested, the render without ivy shows through, shifted with the depth behind the leaves
-      float rest = texture2D(mask, uv).r;
-      rest = max(rest, max(max(texture2D(mask, uv + PX).r, texture2D(mask, uv - PX).r),
-                           max(texture2D(mask, uv + vec2(PX.x, -PX.y)).r, texture2D(mask, uv + vec2(-PX.x, PX.y)).r)));
-      float now = texture2D(mask, uv + off).r, a = max(smoothstep(0., .35, rest), now);
-      if (a < .01) discard;
-      vec2 behind = moved ? shifted(vUv, vec4(0., 1., 0., 0.)) : vUv;
-      vec3 bg = texture2D(bare, (behind - REGION.xy) / REGION.zw).rgb;
-      gl_FragColor = vec4(mix(bg, texture2D(photo, uv + off).rgb, now) * a, a);
-    }`);
-  const uniform = (name) => gl.getUniformLocation(program, name);
-  let loaded = 0, maskPixels = null;
-  const loadedOne = () => loaded++;
-  ["photo", "mask", "bare", "leaves", "depth"].forEach((n, i) => gl.uniform1i(uniform(n), i));
-  loadTexture(gl, 0, "base.webp", { onload: loadedOne });
-  loadTexture(gl, 1, "vine_m.png", {
-    onload: (img) => {
-      loadedOne();
-      const c = document.createElement("canvas");
-      c.width = 240;
-      c.height = 160;
-      const g = c.getContext("2d");
-      g.drawImage(img, 0, 0, 240, 160);
-      maskPixels = g.getImageData(0, 0, 240, 160).data;
-    },
-  });
-  loadTexture(gl, 2, "novine.webp", { onload: loadedOne });
-  loadTexture(gl, 3, "leafph.png", { nearest: true, onload: loadedOne });
-  loadTexture(gl, 4, "depth.png", { onload: loadedOne });
-
-  const gusts = new Float32Array(GUSTS * 4).fill(-10);
-  let next = 0, lastGust = 0, lastX = 0, lastY = 0, raf = 0;
-
   const nearLeaf = (u, v) => {
-    if (!maskPixels) return false;
+    if (!leafPixels) return false;
     for (let dy = -6; dy <= 6; dy += 3)
       for (let dx = -6; dx <= 6; dx += 3) {
         const x = Math.round(u * 240) + dx, y = Math.round(v * 160) + dy;
-        if (x >= 0 && y >= 0 && x < 240 && y < 160 && maskPixels[(y * 240 + x) * 4] > 100) return true;
+        if (x >= 0 && y >= 0 && x < 240 && y < 160 && leafPixels[(y * 240 + x) * 4] > 100) return true;
       }
     return false;
   };
-
-  function frame() {
-    raf = 0;
-    const t = performance.now() / 1000;
-    fitCanvas(canvas, 1.5);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    let live = false;
-    for (let i = 0; i < GUSTS; i++) if (t - gusts[i * 4 + 2] < 2.5) live = true;
-    if (!live || loaded < 5) return;
-    gl.uniform4fv(uniform("gusts"), gusts);
-    gl.uniform1f(uniform("time"), t);
-    gl.uniform2fv(uniform("offset"), parallax.offset);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    raf = requestAnimationFrame(frame);
-  }
 
   stage.addEventListener("pointermove", (e) => {
     const r = canvas.getBoundingClientRect();
@@ -855,8 +802,23 @@ const parallax = (() => {
     lastGust = t;
     gusts.set([u, v, t, Math.atan2(dy, dx)], next * 4);
     next = (next + 1) % GUSTS;
-    if (!raf) raf = requestAnimationFrame(frame);
+    request();
   });
+  if (parallax) {
+    addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      target[0] = clamp((e.clientX / viewW()) * 2 - 1, -1, 1);
+      target[1] = clamp((e.clientY / viewH()) * 2 - 1, -1, 1);
+      request();
+    });
+    document.documentElement.addEventListener("mouseleave", () => {
+      target[0] = target[1] = 0;
+      request();
+    });
+  }
+  new ResizeObserver(request).observe(canvas);
+  state.refresh = request;
+  return state;
 })();
 
 // ---------------------------------------------------------------- VFX book aura
@@ -1456,7 +1418,7 @@ const book = (() => {
 
   const close = () => {
     $("book").classList.remove("on");
-    parallax.refresh();
+    scene.refresh();
   };
 
   $("book").addEventListener("click", (e) => {
