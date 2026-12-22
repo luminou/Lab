@@ -720,11 +720,11 @@ const scene = (() => {
   });
   loadTexture(gl, 3, "depth.png", { onload: (img) => (measureObjects(img), ready()) });
 
-  // the wind: 2.5 s of the Unreal render as flow, played forward then backward, on texture unit 4
+  // the wind: 4 s of the Unreal render (its strongest stretch) as flow, played forward then backward, on texture unit 4
   const flow = document.createElement("video");
   Object.assign(flow, { muted: true, loop: true, playsInline: true, preload: "auto" });
   flow.setAttribute("playsinline", "");
-  flow.innerHTML = '<source src="wind_flow.webm?v=3" type="video/webm"><source src="wind_flow.mp4?v=3" type="video/mp4">';
+  flow.innerHTML = '<source src="wind_flow.webm?v=5" type="video/webm"><source src="wind_flow.mp4?v=5" type="video/mp4">';
   const flowTexture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE4);
   gl.bindTexture(gl.TEXTURE_2D, flowTexture);
